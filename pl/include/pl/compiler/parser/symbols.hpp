@@ -69,7 +69,7 @@ class SymbolTable {
 
 public:
   SymbolTable(SymbolTableConfig cfg) : defined_symbols(), config(cfg) {
-    this->defined_symbols.emplace(cfg.predefined);
+    this->defined_symbols.merge(cfg.predefined);
   }
 
   bool define_symbol(symbol_t &symbol, value_t value,

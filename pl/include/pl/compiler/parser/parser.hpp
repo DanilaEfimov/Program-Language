@@ -42,19 +42,32 @@ class Parser {
   }
 
   void fill_line() {
-    this->line.clear();
-    plc::Token last = this->tokenizer.next();
-    while (last.category != plc::TokenCategory::Eol) {
-      if (last.category == plc::TokenCategory::Eof) {
-        this->eof_seen = true;
-        return;
+    do {
+      this->line.clear();
+      plc::Token last = this->tokenizer.next();
+      while (last.category != plc::TokenCategory::Eol) {
+        if (last.category == plc::TokenCategory::Eof) {
+          this->eof_seen = true;
+          return;
+        }
+        this->line.push_back(last);
+        last = this->tokenizer.next();
       }
-      this->line.push_back(std::move(last));
-    }
+    } while(this->line.empty() && !this->eof_seen);
   }
 
   std::optional<Declaration> parse_declaration(plc::Diagnostic& what) {
-    Declaration declaration;
+    if(this->line.size() < 2) {
+      what = plc::Diagnostic{
+        .severity=plc::Severity::Error,
+        .code=plc::unexpected_end,
+        .span=this->line[0].position,
+        .message="expected identifier"
+      };
+      return std::nullopt;
+    }
+
+    Declaration declaration {.identifier={}, .address=0};
     plc::Token symbol = this->line[1];
 
     if(symbol.category != plc::TokenCategory::Identifier) {
@@ -75,11 +88,22 @@ class Parser {
       return declaration;
     }
 
-    plc::Token address_arg = this->line[2];
+    if(this->line.size() < 4) {
+      what = plc::Diagnostic{
+        .severity=plc::Severity::Error,
+        .code=plc::unexpected_end,
+        .span=this->line[0].position,
+        .message="expected identifier or literal"
+      };
+      return std::nullopt;
+    }
+
+    plc::Token address_arg = this->line[3];
     switch(address_arg.category) {
       case plc::TokenCategory::Identifier: {
         if(this->context.symbol_table.is_defined(address_arg.lexeme)) {
           plabi::value_t value = this->context.symbol_table.get_defined_symbols().at(address_arg.lexeme);
+          declaration.address = value;
           return declaration;
         }
         what = plc::Diagnostic{
@@ -93,6 +117,7 @@ class Parser {
       case plc::TokenCategory::Literal:{
         std::optional<plabi::value_t> address = this->value_resolver.resolve_literal(address_arg, what);
         if(!address.has_value()) return std::nullopt;
+        declaration.address = address.value();
         return declaration;
       } break;
       default:
@@ -100,7 +125,7 @@ class Parser {
           .severity = plc::Severity::Error,
           .code = plc::unexpected_token,
           .span = address_arg.position,
-          .message = std::format("unexpected token: {}", address_arg.lexeme),
+          .message = std::format("unexpected token: '{}'", address_arg.lexeme),
         };
         return std::nullopt;
     }
@@ -164,9 +189,14 @@ public:
   void parse_next() {
     this->fill_line();
 
+    if(this->line.empty())
+      return;
+
     plc::Diagnostic what;
     auto statement = this->parse_line(what);
     if (statement.has_value()) {
+      if(!what.message.empty()) this->inspector.note(what);
+
       StatementType type = static_cast<StatementType>(statement->index());
       switch (type) {
       case StatementType::Declaration: {
@@ -195,6 +225,8 @@ public:
   }
 
   const program_t &get_program() const { return this->program; }
+
+  const plp::SymbolTable& get_symbol_table() const noexcept { return this->context.symbol_table; }
 
   bool finished() const { return this->eof_seen; }
 

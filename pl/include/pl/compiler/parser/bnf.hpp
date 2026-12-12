@@ -157,8 +157,8 @@ struct BnfTree {
   static bool definition_match(const std::vector<plc::Token> &sentence,
                                RuleRepo::RuleName rule, plc::Diagnostic &what) {
     const Rule r = RuleRepo::rules[static_cast<std::size_t>(rule)];
-
-    return false;
+    // ! to do: implement
+    return true;
   }
 };
 

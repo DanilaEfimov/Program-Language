@@ -87,10 +87,23 @@ public:
           : &plc::TokenRecognizer::dec_digit_value;
 
       std::size_t value = 0;
-      for (std::size_t i = 2; i < token.lexeme.size(); ++i)
-          value = value * base + digit_value(token.lexeme[i]); 
+      bool overflowed = false;
 
-      if (value > std::numeric_limits<plabi::value_t>::max())
+      const auto MAX = std::numeric_limits<plabi::value_t>::max();
+
+      for (std::size_t i = 2; i < token.lexeme.size(); ++i) {
+        const auto digit = digit_value(token.lexeme[i]);
+
+        if(value > (MAX - digit) / base) {
+          overflowed = true;
+          continue;
+        }
+
+        if(!overflowed)
+          value = value * base + digit;
+      }
+
+      if (overflowed)
         what = plc::Diagnostic{
             .severity = plc::Severity::Warning,
             .code = plc::literal_out_of_range,
@@ -98,7 +111,7 @@ public:
             .message = "literal value is overflowed"
         };
 
-      return plabi::value_t(value);
+      return static_cast<plabi::value_t>(value);
     }
 
     std::optional<plabi::value_t> resolve_variable(const token_t& token, plc::Diagnostic& what) {
