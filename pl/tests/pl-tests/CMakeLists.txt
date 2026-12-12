@@ -7,6 +7,8 @@ enable_testing()
 
 add_executable(plpp_test plpp_test.cpp)
 add_executable(tokenizer_test tokenizer_test.cpp)
+add_executable(parser_decl_test parser_decl_test.cpp)
 
 add_test(NAME plpp_test COMMAND plpp_test)
 add_test(NAME tokenizer_test COMMAND tokenizer_test)
+add_test(NAME parser_decl_test COMMAND parser_decl_test)
