@@ -1,12 +1,12 @@
 #pragma once
 
 #include "../../ir/signatures.hpp"
-#include "../tokenizer/tokenizer.hpp"
-#include "../tokenizer/literal.hpp"
 #include "../diagnostics/errors.hpp"
 #include "../diagnostics/warnings.hpp"
-#include "symbols.hpp"
+#include "../tokenizer/literal.hpp"
+#include "../tokenizer/tokenizer.hpp"
 #include "ast.hpp"
+#include "symbols.hpp"
 
 namespace plp {
 
@@ -38,9 +38,7 @@ public:
     return false;
   }
 
-  void reset() {
-    this->seen = 0;
-  }
+  void reset() { this->seen = 0; }
 };
 
 inline pl::ValueCategory categorize_value(const token_t &token) {
@@ -55,87 +53,95 @@ inline pl::ValueCategory categorize_value(const token_t &token) {
 }
 
 class ValueResolver {
-    const SymbolTable& symbol_table;
+  const SymbolTable &symbol_table;
 
 public:
-    ValueResolver(const SymbolTable& st) : symbol_table(st) {}
+  ValueResolver(const SymbolTable &st) : symbol_table(st) {}
 
-    std::optional<plabi::value_t> resolve_literal(const token_t& token, plc::Diagnostic& what) {
-      const char prefix_char = token.lexeme[1];
-      const plc::LiteralPrefix prefix = plc::resolve_prefix(prefix_char);
-      if (prefix == plc::LiteralPrefix::NotAprefix) {
-          what = plc::Diagnostic{
-              .severity = plc::Severity::Error,
-              .code = plc::invalid_value,
-              .span = token.position,
-              .message = std::format("given a literal value with invalid prefix '{}'", prefix_char)
-          };
-          return std::nullopt;
-      }
-
-      const std::size_t base = [prefix] {
-          switch (prefix) {
-              case plc::LiteralPrefix::Bin: return 2u;
-              case plc::LiteralPrefix::Dec: return 10u;
-              case plc::LiteralPrefix::Hex: return 16u;
-              default: throw std::runtime_error("plc::ValueResolver::resolve_literal: prefix is not allowed");
-          }
-      }();
-
-      const auto digit_value = (base == 16)
-          ? &plc::TokenRecognizer::hex_digit_value
-          : &plc::TokenRecognizer::dec_digit_value;
-
-      std::size_t value = 0;
-      bool overflowed = false;
-
-      const auto MAX = std::numeric_limits<plabi::value_t>::max();
-
-      for (std::size_t i = 2; i < token.lexeme.size(); ++i) {
-        const auto digit = digit_value(token.lexeme[i]);
-
-        if(value > (MAX - digit) / base) {
-          overflowed = true;
-          continue;
-        }
-
-        if(!overflowed)
-          value = value * base + digit;
-      }
-
-      if (overflowed)
-        what = plc::Diagnostic{
-            .severity = plc::Severity::Warning,
-            .code = plc::literal_out_of_range,
-            .span = token.position,
-            .message = "literal value is overflowed"
-        };
-
-      return static_cast<plabi::value_t>(value);
+  std::optional<plabi::value_t> resolve_literal(const token_t &token,
+                                                plc::Diagnostic &what) {
+    const char prefix_char = token.lexeme[1];
+    const plc::LiteralPrefix prefix = plc::resolve_prefix(prefix_char);
+    if (prefix == plc::LiteralPrefix::NotAprefix) {
+      what = plc::Diagnostic{
+          .severity = plc::Severity::Error,
+          .code = plc::invalid_value,
+          .span = token.position,
+          .message = std::format(
+              "given a literal value with invalid prefix '{}'", prefix_char)};
+      return std::nullopt;
     }
 
-    std::optional<plabi::value_t> resolve_variable(const token_t& token, plc::Diagnostic& what) {
-      bool defined = this->symbol_table.is_defined(token.lexeme);
-      if(!defined)
-        return std::nullopt;
-      return this->symbol_table.get_defined_symbols().at(token.lexeme);
+    const std::size_t base = [prefix] {
+      switch (prefix) {
+      case plc::LiteralPrefix::Bin:
+        return 2u;
+      case plc::LiteralPrefix::Dec:
+        return 10u;
+      case plc::LiteralPrefix::Hex:
+        return 16u;
+      default:
+        throw std::runtime_error(
+            "plc::ValueResolver::resolve_literal: prefix is not allowed");
+      }
+    }();
+
+    const auto digit_value = (base == 16)
+                                 ? &plc::TokenRecognizer::hex_digit_value
+                                 : &plc::TokenRecognizer::dec_digit_value;
+
+    std::size_t value = 0;
+    bool overflowed = false;
+
+    const auto MAX = std::numeric_limits<plabi::value_t>::max();
+
+    for (std::size_t i = 2; i < token.lexeme.size(); ++i) {
+      const auto digit = digit_value(token.lexeme[i]);
+
+      if (value > (MAX - digit) / base) {
+        overflowed = true;
+        continue;
+      }
+
+      if (!overflowed)
+        value = value * base + digit;
     }
 
-    std::optional<plabi::value_t> resolve_value(const token_t& token, 
-                    pl::ValueCategory category, plc::Diagnostic& what) {
-      switch(category) {
-        case pl::ValueCategory::Literal: return this->resolve_literal(token, what);
-        case pl::ValueCategory::Variable: return this->resolve_variable(token, what);
-        default:
-          what = plc::Diagnostic{
-            .severity=plc::Severity::Error,
-            .code=plc::invalid_value,
-            .span=token.position,
-            .message=std::format("given invalid value term '{}'", token.lexeme)
-          };
-          return std::nullopt;
-      }
+    if (overflowed)
+      what = plc::Diagnostic{.severity = plc::Severity::Warning,
+                             .code = plc::literal_out_of_range,
+                             .span = token.position,
+                             .message = "literal value is overflowed"};
+
+    return static_cast<plabi::value_t>(value);
+  }
+
+  std::optional<plabi::value_t> resolve_variable(const token_t &token,
+                                                 plc::Diagnostic &what) {
+    bool defined = this->symbol_table.is_defined(token.lexeme);
+    if (!defined)
+      return std::nullopt;
+    return this->symbol_table.get_defined_symbols().at(token.lexeme);
+  }
+
+  std::optional<plabi::value_t> resolve_value(const token_t &token,
+                                              pl::ValueCategory category,
+                                              plc::Diagnostic &what) {
+    switch (category) {
+    case pl::ValueCategory::Literal:
+      return this->resolve_literal(token, what);
+    case pl::ValueCategory::Variable:
+      return this->resolve_variable(token, what);
+    default:
+      what =
+          plc::Diagnostic{.severity = plc::Severity::Error,
+                          .code = plc::invalid_value,
+                          .span = token.position,
+                          .message = std::format(
+                              "given invalid value term '{}'", token.lexeme)};
+      return std::nullopt;
     }
+  }
 };
 
 } // namespace plp

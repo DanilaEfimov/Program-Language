@@ -82,14 +82,14 @@ struct Executor {
     this->mmu.write_literal(value, current_data, address);
   }
 
-  void set_fields(address_t address, std::uint8_t* values, std::size_t n) {
-    auto& current_session = this->workspace.get_current_session();
-    auto& current_data = current_session.module.data.bytes;
+  void set_fields(address_t address, std::uint8_t *values, std::size_t n) {
+    auto &current_session = this->workspace.get_current_session();
+    auto &current_data = current_session.module.data.bytes;
 
-    if(this->is_value_address_out_of_range(current_session, address + n))
+    if (this->is_value_address_out_of_range(current_session, address + n))
       throw PlSegmentFault("array value address is out of range");
 
-      this->mmu.write_literals(values, current_data, address, n);
+    this->mmu.write_literals(values, current_data, address, n);
   }
 
   value_t get_field(address_t address) {
@@ -217,7 +217,8 @@ struct Executor {
       if (dest >= length || line.size() + 1 > length - dest)
         throw PlRuntimeError("the input is too large to fit in memory");
 
-      this->set_fields(dest, reinterpret_cast<std::uint8_t*>(line.data()), line.size() + 1);
+      this->set_fields(dest, reinterpret_cast<std::uint8_t *>(line.data()),
+                       line.size() + 1);
     } break;
     case OpCode::JumpLiteral: {
       value_t dest = command.imm;

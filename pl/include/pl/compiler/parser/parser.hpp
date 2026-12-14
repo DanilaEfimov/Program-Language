@@ -11,8 +11,8 @@
 #include "semantics.hpp"
 #include "symbols.hpp"
 #include <span>
-#include <vector>
 #include <variant>
+#include <vector>
 
 namespace plp {
 
@@ -53,85 +53,85 @@ class Parser {
         this->line.push_back(last);
         last = this->tokenizer.next();
       }
-    } while(this->line.empty() && !this->eof_seen);
+    } while (this->line.empty() && !this->eof_seen);
   }
 
-  std::optional<Declaration> parse_declaration(plc::Diagnostic& what) {
-    if(this->line.size() < 2) {
-      what = plc::Diagnostic{
-        .severity=plc::Severity::Error,
-        .code=plc::unexpected_end,
-        .span=this->line[0].position,
-        .message="expected identifier"
-      };
+  std::optional<Declaration> parse_declaration(plc::Diagnostic &what) {
+    if (this->line.size() < 2) {
+      what = plc::Diagnostic{.severity = plc::Severity::Error,
+                             .code = plc::unexpected_end,
+                             .span = this->line[0].position,
+                             .message = "expected identifier"};
       return std::nullopt;
     }
 
-    Declaration declaration {.identifier={}, .address=0};
+    Declaration declaration{.identifier = {}, .address = 0};
     plc::Token symbol = this->line[1];
 
-    if(symbol.category != plc::TokenCategory::Identifier) {
+    if (symbol.category != plc::TokenCategory::Identifier) {
       what = plc::Diagnostic{
-        .severity=plc::Severity::Error,
-        .code=plc::unexpected_token,
-        .span=symbol.position,
-        .message=std::format("expected identifier, given '{}'", symbol.lexeme)
-      };
+          .severity = plc::Severity::Error,
+          .code = plc::unexpected_token,
+          .span = symbol.position,
+          .message =
+              std::format("expected identifier, given '{}'", symbol.lexeme)};
       return std::nullopt;
     }
     declaration.identifier = symbol.lexeme;
 
     // current default address value case
     // .main e.g.
-    if(this->line.size() == 2) {
-      declaration.address = plabi::value_t(this->program.size()*plabi::command_size);
+    if (this->line.size() == 2) {
+      declaration.address =
+          plabi::value_t(this->program.size() * plabi::command_size);
       return declaration;
     }
 
-    if(this->line.size() < 4) {
-      what = plc::Diagnostic{
-        .severity=plc::Severity::Error,
-        .code=plc::unexpected_end,
-        .span=this->line[0].position,
-        .message="expected identifier or literal"
-      };
+    if (this->line.size() < 4) {
+      what = plc::Diagnostic{.severity = plc::Severity::Error,
+                             .code = plc::unexpected_end,
+                             .span = this->line[0].position,
+                             .message = "expected identifier or literal"};
       return std::nullopt;
     }
 
     plc::Token address_arg = this->line[3];
-    switch(address_arg.category) {
-      case plc::TokenCategory::Identifier: {
-        if(this->context.symbol_table.is_defined(address_arg.lexeme)) {
-          plabi::value_t value = this->context.symbol_table.get_defined_symbols().at(address_arg.lexeme);
-          declaration.address = value;
-          return declaration;
-        }
-        what = plc::Diagnostic{
-          .severity=plc::Severity::Error,
-          .code=plc::undefined_symbol,
-          .span=address_arg.position,
-          .message=std::format("invalid symbol '{}'", address_arg.lexeme)
-        };
-        return std::nullopt;
-      } break;
-      case plc::TokenCategory::Literal:{
-        std::optional<plabi::value_t> address = this->value_resolver.resolve_literal(address_arg, what);
-        if(!address.has_value()) return std::nullopt;
-        declaration.address = address.value();
+    switch (address_arg.category) {
+    case plc::TokenCategory::Identifier: {
+      if (this->context.symbol_table.is_defined(address_arg.lexeme)) {
+        plabi::value_t value =
+            this->context.symbol_table.get_defined_symbols().at(
+                address_arg.lexeme);
+        declaration.address = value;
         return declaration;
-      } break;
-      default:
-        what = plc::Diagnostic{
+      }
+      what = plc::Diagnostic{
+          .severity = plc::Severity::Error,
+          .code = plc::undefined_symbol,
+          .span = address_arg.position,
+          .message = std::format("invalid symbol '{}'", address_arg.lexeme)};
+      return std::nullopt;
+    } break;
+    case plc::TokenCategory::Literal: {
+      std::optional<plabi::value_t> address =
+          this->value_resolver.resolve_literal(address_arg, what);
+      if (!address.has_value())
+        return std::nullopt;
+      declaration.address = address.value();
+      return declaration;
+    } break;
+    default:
+      what = plc::Diagnostic{
           .severity = plc::Severity::Error,
           .code = plc::unexpected_token,
           .span = address_arg.position,
           .message = std::format("unexpected token: '{}'", address_arg.lexeme),
-        };
-        return std::nullopt;
+      };
+      return std::nullopt;
     }
   }
 
-  std::optional<Operation> parse_operation(plc::Diagnostic& what) {
+  std::optional<Operation> parse_operation(plc::Diagnostic &what) {
     this->context.opToken = this->line[0];
 
     auto sign = this->parse_signature(
@@ -156,7 +156,7 @@ class Parser {
     // TODO: build operation
   }
 
-  std::optional<statement_t> parse_line(plc::Diagnostic& what) {
+  std::optional<statement_t> parse_line(plc::Diagnostic &what) {
     StatementType type = StatementRecognizer::recognize(this->line, what);
     switch (type) {
     case StatementType::Declaration:
@@ -164,12 +164,10 @@ class Parser {
     case StatementType::Operation:
       return this->parse_operation(what);
     default:
-      what = plc::Diagnostic{
-        .severity=plc::Severity::Error,
-        .code=plc::invalid_statement,
-        .span=this->line[0].position,
-        .message="invalid statement"
-      };
+      what = plc::Diagnostic{.severity = plc::Severity::Error,
+                             .code = plc::invalid_statement,
+                             .span = this->line[0].position,
+                             .message = "invalid statement"};
       return std::nullopt;
     }
   }
@@ -177,8 +175,8 @@ class Parser {
 public:
   explicit Parser(plc::Tokenizer &tk, InspectorConfig icfg,
                   SymbolTableConfig tcfg)
-      : tokenizer(tk), inspector(icfg), context(tcfg), 
-      value_resolver(this->context.symbol_table) {}
+      : tokenizer(tk), inspector(icfg), context(tcfg),
+        value_resolver(this->context.symbol_table) {}
 
   void parse_program() {
     while (!this->finished()) {
@@ -189,20 +187,23 @@ public:
   void parse_next() {
     this->fill_line();
 
-    if(this->line.empty())
+    if (this->line.empty())
       return;
 
     plc::Diagnostic what;
     auto statement = this->parse_line(what);
     if (statement.has_value()) {
-      if(!what.message.empty()) this->inspector.note(what);
+      if (!what.message.empty())
+        this->inspector.note(what);
 
       StatementType type = static_cast<StatementType>(statement->index());
       switch (type) {
       case StatementType::Declaration: {
-        Declaration& declaration = std::get<Declaration>(statement.value());
-        bool defined = this->context.symbol_table.define_symbol(declaration.identifier, declaration.address, what);
-        if(!defined) this->inspector.note(what);
+        Declaration &declaration = std::get<Declaration>(statement.value());
+        bool defined = this->context.symbol_table.define_symbol(
+            declaration.identifier, declaration.address, what);
+        if (!defined)
+          this->inspector.note(what);
       } break;
 
       case StatementType::Operation:
@@ -211,22 +212,23 @@ public:
         break;
 
       default:
-        what = plc::Diagnostic{
-          .severity=plc::Severity::Error,
-          .code=plc::invalid_statement,
-          .span=this->line[0].position,
-          .message="given invalid statement"
-        };
+        what = plc::Diagnostic{.severity = plc::Severity::Error,
+                               .code = plc::invalid_statement,
+                               .span = this->line[0].position,
+                               .message = "given invalid statement"};
         break;
       }
     }
 
-    if(!what.message.empty()) this->inspector.note(what);
+    if (!what.message.empty())
+      this->inspector.note(what);
   }
 
   const program_t &get_program() const { return this->program; }
 
-  const plp::SymbolTable& get_symbol_table() const noexcept { return this->context.symbol_table; }
+  const plp::SymbolTable &get_symbol_table() const noexcept {
+    return this->context.symbol_table;
+  }
 
   bool finished() const { return this->eof_seen; }
 

@@ -24,7 +24,7 @@ struct Decoder {
     Command cmd;
     ip_t ip = session.context.ip;
 
-    if(ip + 13 > session.module.data.header.length)
+    if (ip + 13 > session.module.data.header.length)
       throw PlSegmentFault("module ended without a terminator");
 
     const auto *base = bytes + ip;

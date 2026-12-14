@@ -56,9 +56,9 @@ public:
   }
 
   static constexpr int hex_digit_value(char c) {
-    if(c >= 'a' && c <= 'f')
+    if (c >= 'a' && c <= 'f')
       return c - 'a' + 10;
-    if(c >= 'A' && c <= 'F')
+    if (c >= 'A' && c <= 'F')
       return c - 'A' + 10;
     else
       return TokenRecognizer::dec_digit_value(c);
@@ -66,7 +66,9 @@ public:
 
   static constexpr bool is_digit_bin(char c) { return c == '0' || c == '1'; }
 
-  static constexpr int bin_digit_value(char c) { return TokenRecognizer::dec_digit_value(c); }
+  static constexpr int bin_digit_value(char c) {
+    return TokenRecognizer::dec_digit_value(c);
+  }
 
   static constexpr bool is_ident_char(char c) {
     unsigned char ch = static_cast<unsigned char>(c);
