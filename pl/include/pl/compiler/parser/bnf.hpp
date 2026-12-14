@@ -2,6 +2,7 @@
 
 #include "../diagnostics/diagnostic.hpp"
 #include "../tokenizer/token.hpp"
+#include "../diagnostics/errors.hpp"
 #include <array>
 #include <iterator>
 #include <span>
@@ -42,7 +43,7 @@ struct RuleRepo {
     Declaration,
   };
 
-  // operation := keyword [<identifier | literal> [<identifier | literal>]]
+  // operation := keyword [<identifier | literal> [identifier | literal]]
   static constexpr Term operation_terms[] = {
       {SC::Fix, TK::Keyword},
       {SC::OptOpen},
@@ -61,7 +62,7 @@ struct RuleRepo {
       {SC::OptClose},
   };
 
-  // declaration := . identifier [<identifier | literal>]
+  // declaration := . identifier [identifier | literal]
   static constexpr Term declaration_terms[] = {
       {SC::Fix, TK::Period},
       {SC::Fix, TK::Identifier},
@@ -156,47 +157,75 @@ static_assert(all_valid(), "BNF rule is malformed");
 template<Scope S>
 struct BnfBlock;
 
-using fix_bnf_block = BnfBlock<Scope::Fix>;
+using fix_bnf_block = std::vector<Term>;
 
 template<>
 struct BnfBlock<Scope::AltOpen> {
-  const std::vector<fix_bnf_block>& terms;
+  const std::vector<fix_bnf_block>& variants;
+;
 };
 
 template<>
 struct BnfBlock<Scope::OptOpen> {
-  const std::vector<fix_bnf_block>& terms;
+  const std::vector<fix_bnf_block>& variants;
 };
 
 template<>
 struct BnfBlock<Scope::Fix> {
-  const fix_bnf_block& terms;
+  const fix_bnf_block& variant;
 };
+
+using bnf_resolved = std::optional<fix_bnf_block>;
 
 template<Scope S, class Derived>
 struct BnfResolver {
-  fix_bnf_block resolve(const BnfBlock<S>& block) const {
-    return static_cast<Derived*>(this)->resolve(block);
+  // terminal resolver
+  bnf_resolved resolve(const BnfBlock<S>& block, const std::vector<plc::Token> &sentence) const {
+    return static_cast<Derived*>(this)->resolve(block, sentence);
   }
 };
 
 struct OptResolver : public BnfResolver<Scope::OptOpen, OptResolver>
 {
-  static fix_bnf_block resolve(const BnfBlock<Scope::OptOpen>& block) {
-    // ! to do: implement
+  // expects terminals only, no nested opt/alt blocks
+  static bnf_resolved resolve(const BnfBlock<Scope::OptOpen>& block, const std::vector<plc::Token> &sentence) {
+    for(const auto& alt : block.variants) {
+      if(OptResolver::fix_match(alt, sentence)) return alt;
+    }
+    return std::nullopt;
+  }
+
+  static bool fix_match(const fix_bnf_block& block, const std::vector<plc::Token> &sentence) {
+    if(block.size() != sentence.size()) return false;
+    bool match = true;
+    for(std::size_t i = 0; i < sentence.size() && match; ++i) {
+      match &= block[i].category == sentence[i].category;
+    }
+    return match;
   }
 };
 
 struct AltResolver : public BnfResolver<Scope::AltOpen, AltResolver>
 {
-  static fix_bnf_block resolve(const BnfBlock<Scope::AltOpen>& block) {
-    // ! to do: implement
+  static bnf_resolved resolve(const BnfBlock<Scope::AltOpen>& block, const std::vector<plc::Token> &sentence) {
+    auto resolved = OptResolver::resolve(BnfBlock<Scope::OptOpen>{block.variants}, sentence);
+    if(!resolved.has_value()) throw std::runtime_error("AltReolver: no one alternative has matched");
+    return resolved;
   }
 };
 
 struct FixResolver : public BnfResolver<Scope::Fix, FixResolver> {
-  static fix_bnf_block resolve(const BnfBlock<Scope::Fix>& block) {
+  static bnf_resolved resolve(const BnfBlock<Scope::Fix>& block, const std::vector<plc::Token> &sentence) {
+    auto resolved = OptResolver::resolve(BnfBlock<Scope::OptOpen>{{block.variant}}, sentence);
+    if(!resolved.has_value()) throw std::runtime_error("FixReolver: has no matched");
+    return resolved;
+  }
+};
+
+struct BnfWalker {
+  static bool go(const std::vector<plc::Token> &sentence, const Rule rule) {
     // ! to do: implement
+    return true;
   }
 };
 
@@ -205,7 +234,19 @@ struct BnfTree {
   static bool definition_match(const std::vector<plc::Token> &sentence,
                                RuleRepo::RuleName rule, plc::Diagnostic &what) {
     const Rule r = RuleRepo::rules[static_cast<std::size_t>(rule)];
-    // ! to do: implement
+
+    try{
+      return BnfWalker::go(sentence, r);
+    }
+    catch(const std::runtime_error& e) {
+      what=plc::Diagnostic{
+        .severity=plc::Severity::Error,
+        .code=plc::invalid_statement,
+        .span=sentence[0].position,
+        .message=e.what()
+      };
+      return false;
+    }
 
     return true;
   }
