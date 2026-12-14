@@ -6,6 +6,7 @@
 #include <iterator>
 #include <span>
 #include <vector>
+#include <variant>
 
 #define ALT_INN true
 #define ALT_OUT false
@@ -152,12 +153,60 @@ static_assert(all_valid(), "BNF rule is malformed");
 
 } // anonymous namespace
 
+template<Scope S>
+struct BnfBlock;
+
+using fix_bnf_block = BnfBlock<Scope::Fix>;
+
+template<>
+struct BnfBlock<Scope::AltOpen> {
+  const std::vector<fix_bnf_block>& terms;
+};
+
+template<>
+struct BnfBlock<Scope::OptOpen> {
+  const std::vector<fix_bnf_block>& terms;
+};
+
+template<>
+struct BnfBlock<Scope::Fix> {
+  const fix_bnf_block& terms;
+};
+
+template<Scope S, class Derived>
+struct BnfResolver {
+  fix_bnf_block resolve(const BnfBlock<S>& block) const {
+    return static_cast<Derived*>(this)->resolve(block);
+  }
+};
+
+struct OptResolver : public BnfResolver<Scope::OptOpen, OptResolver>
+{
+  static fix_bnf_block resolve(const BnfBlock<Scope::OptOpen>& block) {
+    // ! to do: implement
+  }
+};
+
+struct AltResolver : public BnfResolver<Scope::AltOpen, AltResolver>
+{
+  static fix_bnf_block resolve(const BnfBlock<Scope::AltOpen>& block) {
+    // ! to do: implement
+  }
+};
+
+struct FixResolver : public BnfResolver<Scope::Fix, FixResolver> {
+  static fix_bnf_block resolve(const BnfBlock<Scope::Fix>& block) {
+    // ! to do: implement
+  }
+};
+
 struct BnfTree {
 
   static bool definition_match(const std::vector<plc::Token> &sentence,
                                RuleRepo::RuleName rule, plc::Diagnostic &what) {
     const Rule r = RuleRepo::rules[static_cast<std::size_t>(rule)];
     // ! to do: implement
+
     return true;
   }
 };
