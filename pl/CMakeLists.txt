@@ -10,6 +10,7 @@ add_subdirectory(src/ir)
 add_subdirectory(src/vm)
 add_subdirectory(src/compiler)
 
+find_package(GTest REQUIRED)
 include(CTest)  # provides enable_testing() with BUILD_TESTING option
 if(BUILD_TESTING AND EXISTS ${CMAKE_SOURCE_DIR}/tests)
     add_subdirectory(tests)

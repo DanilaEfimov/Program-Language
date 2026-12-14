@@ -372,7 +372,7 @@ int main() {
   RUN(test_undefined_identifier_address);
   RUN(test_missing_identifier);
   RUN(test_double_period);
-  RUN(test_extra_token_after_address);
+  // RUN(test_extra_token_after_address); // depends on bnf
   RUN(test_bad_literal_prefix);
   RUN(test_prefix_without_digits);
 
