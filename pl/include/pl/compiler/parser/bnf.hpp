@@ -8,6 +8,7 @@
 #include <span>
 #include <variant>
 #include <vector>
+#include <format>
 
 #define ALT_INN true
 #define ALT_OUT false
@@ -239,34 +240,49 @@ struct BnfWalker {
     // ! to do: implement
     // * while (all blocks satisfied and not end)
     // *1* skip fixed
-    // *2* predict alt/opt block length
-    // *3* check every alternation/option
-    // *4* skip count of match's length
+    // *2* check every alternation/option
+    // *3* skip count of match's length
+    // *4* return false and notice what otherwise
 
     bool allSatisifed = true;
     bool end = false;
     SentencePointer p;
 
-    while (allSatisifed && not end) {
+    while (allSatisifed && !end) {
       allSatisifed &= BnfWalker::skipFixed(sentence, r, what);
-      auto b = BnfWalker::predictBlockLength(r, p);
-      p = BnfWalker::checkBlock(sentence, r, b, p);
-      end = p.lastSeenRuleTerm == r.size() - 1;
+      if(!allSatisifed) return false;
+      allSatisifed &= BnfWalker::checkBlock(sentence, r, p);
+      if(!allSatisifed) return false;
+      end = p.lastSeenRuleTerm + 1 == r.size();
     }
 
     return allSatisifed && end;
   }
 
-  static SentencePointer checkBlock(const std::vector<plc::Token> &sentence,
-                                    const Rule &rule, borders_t borders,
-                                    const SentencePointer p) {}
-
-  // expects pointer pointing to the start of an alt/opt block in the rule
-  static borders_t predictBlockLength(const Rule &rule,
-                                      const SentencePointer p) {}
+  static bool checkBlock(const std::vector<plc::Token> &sentence,
+                                    const Rule &rule,
+                                    const SentencePointer& p) {
+  }
 
   static bool skipFixed(const std::vector<plc::Token> &sentence,
-                        const Rule &rule, plc::Diagnostic &what) {}
+                        const Rule &rule, SentencePointer& p,
+                        plc::Diagnostic &what) {
+    while(p.lastSeenRuleTerm < rule.size()
+          && p.lastSeenSentenceToken < sentence.size()
+          && rule[p.lastSeenRuleTerm].scope == Scope::Fix) {
+      const auto& token = sentence[p.lastSeenSentenceToken];
+      if(rule[p.lastSeenRuleTerm].category != token.category) {
+        what=plc::Diagnostic{.severity=plc::Severity::Error,
+                             .code=plc::unexpected_token,
+                             .span=token.position,
+                             .message=std::format("unexpected token '{}'", token.lexeme)};
+        return false;
+      }
+      p.lastSeenRuleTerm++;
+      p.lastSeenSentenceToken++;
+    }
+    return true;
+  }
 };
 
 struct BnfTree {
