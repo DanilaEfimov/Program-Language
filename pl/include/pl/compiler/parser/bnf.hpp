@@ -195,7 +195,7 @@ struct OptResolver : public BnfResolver<Scope::OptOpen, OptResolver> {
 
   static bool fix_match(const fix_bnf_block &block,
                         const std::vector<plc::Token> &sentence) {
-    if (block.size() != sentence.size())
+    if (block.size() < sentence.size())
       return false;
     bool match = true;
     for (std::size_t i = 0; i < sentence.size() && match; ++i) {
@@ -227,59 +227,72 @@ struct FixResolver : public BnfResolver<Scope::Fix, FixResolver> {
   }
 };
 
+inline constexpr bool isBlockOpening(Scope s) noexcept {
+  return s == Scope::AltOpen || s == Scope::OptOpen;
+}
+
+inline constexpr Scope blockClosing(Scope s) {
+  if(!isBlockOpening(s)) throw std::runtime_error("BNF: wrong block opening given");
+  if(s == Scope::AltOpen) return Scope::OptClose;
+  else return Scope::AltClose;
+}
+
 struct BnfWalker {
   struct SentencePointer {
-    std::size_t lastSeenRuleTerm = 0;
-    std::size_t lastSeenSentenceToken = 0;
+    std::size_t nextSeenRuleTerm = 0;
+    std::size_t nextSeenSentenceToken = 0;
   };
 
-  using borders_t = std::pair<std::size_t, std::size_t>;
+  static bool go_impl(const std::vector<plc::Token> &sentence, const Rule &r,
+                 SentencePointer& p, plc::Diagnostic &what) {
+    bool allSatisifed = true;
+    bool end = false; // rule terms only
+
+    // * checking particial match without tokens exusing
+    // ! implement
+
+    return allSatisifed;
+  }
 
   static bool go(const std::vector<plc::Token> &sentence, const Rule &r,
                  plc::Diagnostic &what) {
-    // ! to do: implement
-    // * while (all blocks satisfied and not end)
-    // *1* skip fixed
-    // *2* check every alternation/option
-    // *3* skip count of match's length
-    // *4* return false and notice what otherwise
-
-    bool allSatisifed = true;
-    bool end = false;
     SentencePointer p;
-
-    while (allSatisifed && !end) {
-      allSatisifed &= BnfWalker::skipFixed(sentence, r, what);
-      if(!allSatisifed) return false;
-      allSatisifed &= BnfWalker::checkBlock(sentence, r, p);
-      if(!allSatisifed) return false;
-      end = p.lastSeenRuleTerm + 1 == r.size();
-    }
-
-    return allSatisifed && end;
+    bool satisfied = BnfWalker::go_impl(sentence, r, p, what);
+    return satisfied 
+           && p.nextSeenRuleTerm == r.size() 
+           && p.nextSeenSentenceToken == sentence.size();
   }
 
   static bool checkBlock(const std::vector<plc::Token> &sentence,
-                                    const Rule &rule,
-                                    const SentencePointer& p) {
+                        const Rule &rule,
+                        SentencePointer& p, plc::Diagnostic& what) {
+    const auto opening = rule[p.nextSeenRuleTerm].scope;
+    const auto closing = blockClosing(opening);
+
+    //* ----v we are here
+    //* ... [...|...[...]|...<...>] ... 
+    // *1* accumulating rule terms until meet sep
+    // *2* try solve accumulated 
+    // *3* continue until closing
+    // ! implement
   }
 
   static bool skipFixed(const std::vector<plc::Token> &sentence,
                         const Rule &rule, SentencePointer& p,
                         plc::Diagnostic &what) {
-    while(p.lastSeenRuleTerm < rule.size()
-          && p.lastSeenSentenceToken < sentence.size()
-          && rule[p.lastSeenRuleTerm].scope == Scope::Fix) {
-      const auto& token = sentence[p.lastSeenSentenceToken];
-      if(rule[p.lastSeenRuleTerm].category != token.category) {
+    while(p.nextSeenRuleTerm < rule.size()
+          && p.nextSeenSentenceToken < sentence.size()
+          && rule[p.nextSeenRuleTerm].scope == Scope::Fix) {
+      const auto& token = sentence[p.nextSeenSentenceToken];
+      if(rule[p.nextSeenRuleTerm].category != token.category) {
         what=plc::Diagnostic{.severity=plc::Severity::Error,
                              .code=plc::unexpected_token,
                              .span=token.position,
                              .message=std::format("unexpected token '{}'", token.lexeme)};
         return false;
       }
-      p.lastSeenRuleTerm++;
-      p.lastSeenSentenceToken++;
+      p.nextSeenRuleTerm++;
+      p.nextSeenSentenceToken++;
     }
     return true;
   }

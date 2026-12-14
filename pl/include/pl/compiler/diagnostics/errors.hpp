@@ -12,7 +12,7 @@ ERROR_CODE invalid_value = "E04";
 ERROR_CODE invalid_statement = "E05";
 
 // section E1* vvv
-ERROR_CODE ill_rename_this_error_code = "E10";
+ERROR_CODE bnf_unresolvable_sentence = "E10";
 ERROR_CODE unexpected_token = "E11";
 ERROR_CODE too_many_operands = "E12";
 ERROR_CODE unexpected_end = "E13";
