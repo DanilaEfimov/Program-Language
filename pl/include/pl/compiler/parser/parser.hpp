@@ -50,7 +50,10 @@ class Parser {
           this->eof_seen = true;
           return;
         }
-        this->line.push_back(last);
+
+        if(last.category != plc::TokenCategory::Space)
+          this->line.push_back(last);
+        
         last = this->tokenizer.next();
       }
     } while (this->line.empty() && !this->eof_seen);
@@ -87,7 +90,7 @@ class Parser {
       return declaration;
     }
 
-    if (this->line.size() < 4) {
+    if (this->line.size() < 3) {
       what = plc::Diagnostic{.severity = plc::Severity::Error,
                              .code = plc::unexpected_end,
                              .span = this->line[0].position,
@@ -95,7 +98,7 @@ class Parser {
       return std::nullopt;
     }
 
-    plc::Token address_arg = this->line[3];
+    plc::Token address_arg = this->line[2];
     switch (address_arg.category) {
     case plc::TokenCategory::Identifier: {
       if (this->context.symbol_table.is_defined(address_arg.lexeme)) {
@@ -151,7 +154,9 @@ class Parser {
 
     pl::OpCode opcode = plc::mnemonic_to_opcode(
         plc::is_keyword(this->context.opToken.lexeme), sign);
+
     // TODO: resolve argument values
+
     // TODO: resolve signature
     // TODO: build operation
   }

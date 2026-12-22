@@ -4,11 +4,11 @@
 #include "../diagnostics/errors.hpp"
 #include "../tokenizer/token.hpp"
 #include <array>
+#include <format>
 #include <iterator>
 #include <span>
 #include <variant>
 #include <vector>
-#include <format>
 
 #define ALT_INN true
 #define ALT_OUT false
@@ -195,7 +195,7 @@ struct OptResolver : public BnfResolver<Scope::OptOpen, OptResolver> {
 
   static bool fix_match(const fix_bnf_block &block,
                         const std::vector<plc::Token> &sentence) {
-    if (block.size() < sentence.size())
+    if (block.size() != sentence.size())
       return false;
     bool match = true;
     for (std::size_t i = 0; i < sentence.size() && match; ++i) {
@@ -232,9 +232,12 @@ inline constexpr bool isBlockOpening(Scope s) noexcept {
 }
 
 inline constexpr Scope blockClosing(Scope s) {
-  if(!isBlockOpening(s)) throw std::runtime_error("BNF: wrong block opening given");
-  if(s == Scope::AltOpen) return Scope::OptClose;
-  else return Scope::AltClose;
+  if (!isBlockOpening(s))
+    throw std::runtime_error("BNF: wrong block opening given");
+  if (s == Scope::OptOpen)
+    return Scope::OptClose;
+  else
+    return Scope::AltClose;
 }
 
 struct BnfWalker {
@@ -243,57 +246,187 @@ struct BnfWalker {
     std::size_t nextSeenSentenceToken = 0;
   };
 
-  static bool go_impl(const std::vector<plc::Token> &sentence, const Rule &r,
-                 SentencePointer& p, plc::Diagnostic &what) {
-    bool allSatisifed = true;
-    bool end = false; // rule terms only
+  static bool go_impl(const std::vector<plc::Token> &sentence,
+                    const Rule &r,
+                    SentencePointer &p,
+                    plc::Diagnostic &what) {
+    while (p.nextSeenRuleTerm < r.size()) {
+        const SentencePointer current = p;
 
-    // * checking particial match without tokens exusing
-    // ! implement
+        if (!BnfWalker::skipFixed(sentence, r, p, what))
+            return false;
 
-    return allSatisifed;
+        if (p.nextSeenRuleTerm == r.size())
+            return true;
+
+        if (!BnfWalker::checkBlock(sentence, r, p, what))
+            return false;
+
+        if (p.nextSeenRuleTerm == r.size())
+            return true;
+
+        if (current.nextSeenRuleTerm == p.nextSeenRuleTerm &&
+            current.nextSeenSentenceToken == p.nextSeenSentenceToken) {
+            what = plc::Diagnostic{
+                .severity = plc::Severity::Error,
+                .code = plc::bnf_unresolvable_sentence,
+                .message = "can not reach the end of the rule"
+            };
+            return false;
+        }
+    }
+
+    return true;
   }
 
   static bool go(const std::vector<plc::Token> &sentence, const Rule &r,
                  plc::Diagnostic &what) {
     SentencePointer p;
     bool satisfied = BnfWalker::go_impl(sentence, r, p, what);
-    return satisfied 
-           && p.nextSeenRuleTerm == r.size() 
-           && p.nextSeenSentenceToken == sentence.size();
+    return satisfied && p.nextSeenRuleTerm == r.size() &&
+           p.nextSeenSentenceToken == sentence.size();
   }
 
   static bool checkBlock(const std::vector<plc::Token> &sentence,
-                        const Rule &rule,
-                        SentencePointer& p, plc::Diagnostic& what) {
-    const auto opening = rule[p.nextSeenRuleTerm].scope;
+                       const Rule &rule, SentencePointer &p,
+                       plc::Diagnostic &what) {
+    const auto block_begin = p.nextSeenRuleTerm;
+    const auto opening = rule[block_begin].scope;
     const auto closing = blockClosing(opening);
 
-    //* ----v we are here
-    //* ... [...|...[...]|...<...>] ... 
-    // *1* accumulating rule terms until meet sep
-    // *2* try solve accumulated 
-    // *3* continue until closing
-    // ! implement
+    const auto other_opening =
+        opening == SC::OptOpen ? SC::AltOpen : SC::OptOpen;
+    const auto other_closing = blockClosing(other_opening);
+
+    const auto sentence_begin = p.nextSeenSentenceToken;
+
+    std::size_t balance = 1;
+    std::size_t other_scope_balance = 0;
+
+    std::size_t branch_begin = block_begin + 1;
+
+    std::size_t matched_sentence_end = sentence_begin;
+    bool matched = false;
+
+    auto try_fragment = [&](std::size_t begin, std::size_t end) {
+      SentencePointer candidate{};
+      candidate.nextSeenRuleTerm = 0;
+      candidate.nextSeenSentenceToken = sentence_begin;
+
+      plc::Diagnostic candidate_diagnostic{};
+
+      if (!BnfWalker::go_impl(
+              sentence,
+              rule.subspan(begin, end - begin),
+              candidate,
+              candidate_diagnostic)) {
+          return false;
+      }
+
+      matched_sentence_end = candidate.nextSeenSentenceToken;
+      return true;
+    };
+
+    for (std::size_t i = block_begin + 1; i < rule.size(); ++i) {
+        const auto scope = rule[i].scope;
+
+        if (scope == opening)
+            ++balance;
+        else if (scope == closing)
+            --balance;
+        else if (scope == other_opening)
+            ++other_scope_balance;
+        else if (scope == other_closing)
+            --other_scope_balance;
+
+        if (opening == SC::AltOpen &&
+            scope == SC::Sep &&
+            balance == 1 &&
+            other_scope_balance == 0) {
+
+            if (!matched)
+                matched = try_fragment(branch_begin, i);
+
+            branch_begin = i + 1;
+            continue;
+        }
+
+        if (balance == 0) {
+            if (opening == SC::OptOpen) {
+                matched = try_fragment(block_begin + 1, i);
+
+                p.nextSeenRuleTerm = i + 1;
+
+                if (matched)
+                    p.nextSeenSentenceToken = matched_sentence_end;
+
+                return true;
+            }
+
+            if (opening == SC::AltOpen) {
+                if (!matched)
+                    matched = try_fragment(branch_begin, i);
+
+                if (!matched) {
+                    what = plc::Diagnostic{
+                        .severity = plc::Severity::Error,
+                        .code = plc::bnf_unresolvable_sentence,
+                        .span = sentence.front().position,
+                        .message = "no one bnf option has been matched",
+                    };
+                    return false;
+                }
+
+                p.nextSeenRuleTerm = i + 1;
+                p.nextSeenSentenceToken = matched_sentence_end;
+                return true;
+            }
+        }
+    }
+
+    what = plc::Diagnostic{
+        .severity = plc::Severity::Error,
+        .code = plc::bnf_unresolvable_sentence,
+        .span = sentence.front().position,
+        .message = "unterminated bnf block",
+    };
+
+    return false;
   }
 
   static bool skipFixed(const std::vector<plc::Token> &sentence,
-                        const Rule &rule, SentencePointer& p,
+                        const Rule &rule, SentencePointer &p,
                         plc::Diagnostic &what) {
-    while(p.nextSeenRuleTerm < rule.size()
-          && p.nextSeenSentenceToken < sentence.size()
-          && rule[p.nextSeenRuleTerm].scope == Scope::Fix) {
-      const auto& token = sentence[p.nextSeenSentenceToken];
-      if(rule[p.nextSeenRuleTerm].category != token.category) {
-        what=plc::Diagnostic{.severity=plc::Severity::Error,
-                             .code=plc::unexpected_token,
-                             .span=token.position,
-                             .message=std::format("unexpected token '{}'", token.lexeme)};
+    while (p.nextSeenRuleTerm < rule.size() &&
+           p.nextSeenSentenceToken < sentence.size() &&
+           rule[p.nextSeenRuleTerm].scope == Scope::Fix) {
+      const auto &token = sentence[p.nextSeenSentenceToken];
+      if (rule[p.nextSeenRuleTerm].category != token.category) {
+        what = plc::Diagnostic{
+            .severity = plc::Severity::Error,
+            .code = plc::unexpected_token,
+            .span = token.position,
+            .message = std::format("unexpected token '{}'", token.lexeme)};
         return false;
       }
       p.nextSeenRuleTerm++;
       p.nextSeenSentenceToken++;
     }
+
+    if(p.nextSeenRuleTerm >= rule.size())
+      return true;
+
+    
+    if(rule[p.nextSeenRuleTerm].scope == Scope::Fix) {
+      what = plc::Diagnostic{
+        .severity=plc::Severity::Error,
+        .code=plc::bnf_unresolvable_sentence,
+        .span = sentence.empty() ? plc::GlobalPosition{} : sentence.front().position,
+        .message="not enought terms was given"
+      };
+      return false;
+    }
+    
     return true;
   }
 };
