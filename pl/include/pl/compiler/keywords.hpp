@@ -14,7 +14,7 @@ KEYWORD kw_mul = "mul";
 KEYWORD kw_div = "div";
 // comparing vvv
 KEYWORD kw_eq = "eq";
-KEYWORD kw_lt = "lt";
+KEYWORD kw_lt = "le";
 // memory vvv
 KEYWORD kw_write = "write";
 // input / output vvv
@@ -22,7 +22,7 @@ KEYWORD kw_read = "read";
 KEYWORD kw_print = "print";
 // control vvv
 KEYWORD kw_jmp = "jmp";
-KEYWORD kw_jmz = "jmz";
+KEYWORD kw_jmz = "jnz";
 KEYWORD kw_switch = "switch";
 KEYWORD kw_skip = "skip";
 KEYWORD kw_back = "back";

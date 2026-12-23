@@ -45,7 +45,7 @@ int main(int argc, char *argv[]) {
   }
   if (vm.count("version")) {
     std::cout << PLVM_VERSION_STRING << "\n"
-              << PLVM_BUILD_INFO << " " << plvm_build_date();
+              << PLVM_BUILD_INFO << " " << plvm_build_date() << std::endl;
     return 0;
   }
 
