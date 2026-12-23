@@ -172,7 +172,7 @@ public:
 
     pla::PlAssembler assembler(out);
 
-    const auto &program = parser.get_program();s
+    const auto &program = parser.get_program();
     assembler.write_module(program);
 
     out.flush();

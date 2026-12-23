@@ -1,6 +1,8 @@
 #pragma once
 
 #include "./tokenizer/token.hpp"
+#include "./diagnostics/diagnostic.hpp"
+
 #include <istream>
 #include <optional>
 #include <format>
