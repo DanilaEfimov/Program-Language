@@ -3,11 +3,11 @@
 PL is a small, low-level, assembly-like language. The `derpy` compiler turns source files into bytecode for the project's own virtual machine. The language stays close to the machine: instructions operate on values, memory addresses and the instruction pointer.
 
 <p align="right">
-  <a href="Derpy.jpeg">
+  <a href="doc/Derpy.jpeg">
     <img src="doc/Derpy.jpeg" alt="Derpy Hooves" width="170">
   </a>
   <a href="doc/Muffins.jpeg">
-    <img src="Muffins.jpeg" alt="Muffins" width="170">
+    <img src="doc/Muffins.jpeg" alt="Muffins" width="170">
   </a>
   <br>
   <sub>Derpy Hooves, keeping an eye on the bytecode.</sub>
