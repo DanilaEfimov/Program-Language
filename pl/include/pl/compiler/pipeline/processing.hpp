@@ -7,6 +7,7 @@
 #include "../preprocessor/plpp.hpp"
 #include "../tokenizer/token.hpp"
 #include "../tokenizer/tokenizer.hpp"
+#include "../helper.hpp"
 #include "dumps.hpp"
 #include "jsonify.hpp"
 
@@ -158,13 +159,8 @@ public:
 
     const auto &diagnostics = parser.get_diagnostics();
 
-    const bool has_errors = std::any_of(
-        diagnostics.begin(), diagnostics.end(),
-        [](const Diagnostic &d) { return d.severity == Severity::Error; });
-
-    if (has_errors) {
-      std::cerr << "compilation failed: parser reported errors\n";
-      return EX_DATAERR;
+    for (const auto& diagnostic : parser.get_diagnostics()) {
+        std::cerr << plc::to_string(diagnostic) << '\n';
     }
 
     std::ofstream out(this->po.output, std::ios::binary);
@@ -176,11 +172,8 @@ public:
 
     pla::PlAssembler assembler(out);
 
-    const auto &program = parser.get_program();
-
-    for (const auto &operation : program) {
-      assembler.write(operation);
-    }
+    const auto &program = parser.get_program();s
+    assembler.write_module(program);
 
     out.flush();
 
