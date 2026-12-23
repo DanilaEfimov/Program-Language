@@ -26,6 +26,7 @@ struct StatementRecognizer {
                                  plc::Diagnostic &what) {
     if (declaration_match(line, what))
       return StatementType::Declaration;
+    what = {};
     if (operation_match(line, what))
       return StatementType::Operation;
     return StatementType::None;

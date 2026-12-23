@@ -32,13 +32,24 @@ class Parser {
   bool eof_seen = false;
 
   pl::OpSignature parse_signature(ArgsLine args) {
-    token_t current;
-    pl::OpSignature res;
-    int i = 0;
-    while (args.next(current)) {
-      res.args[i] = categorize_value(current);
-    }
-    return res;
+      token_t current;
+
+      pl::OpSignature res{
+          .argc = 0,
+          .args = {
+              pl::ValueCategory::None,
+              pl::ValueCategory::None
+          }
+      };
+
+      while (args.next(current)) {
+          if (res.argc < pl::max_arg_count)
+              res.args[res.argc] = categorize_value(current);
+
+          ++res.argc;
+      }
+
+      return res;
   }
 
   void fill_line() {
@@ -138,7 +149,7 @@ class Parser {
     this->context.opToken = this->line[0];
 
     auto sign = this->parse_signature(
-        ArgsLine(std::span{this->line}.subspan(1, this->line.size())));
+        ArgsLine(std::span{this->line}.subspan(1, this->line.size()-1)));
 
     if (sign.argc > pl::max_arg_count) {
       plc::Diagnostic what{.severity = plc::Severity::Error,
@@ -152,13 +163,49 @@ class Parser {
       return std::nullopt;
     }
 
-    pl::OpCode opcode = plc::mnemonic_to_opcode(
+    auto opcode = plc::mnemonic_to_opcode(
         plc::is_keyword(this->context.opToken.lexeme), sign);
 
-    // TODO: resolve argument values
+    if (!opcode) {
+      what = plc::Diagnostic{
+          .severity = plc::Severity::Error,
+          .code = plc::invalid_call,
+          .span = this->context.opToken.position,
+          .message = "operand types do not match the mnemonic signature",
+          .fix = std::format(
+              "see the {} signature",
+              this->context.opToken.lexeme
+          )
+      };
 
-    // TODO: resolve signature
-    // TODO: build operation
+      return std::nullopt;
+    }
+
+    if(this->line.size() != 1 + sign.argc) {
+      what = plc::Diagnostic{
+        .severity=plc::Severity::Error,
+        .code=plc::invalid_call,
+        .span=this->line.size() > 1 ? this->line[1].position : this->line[0].position,
+        .message="argument count does not match the signature",
+        .fix=std::format("see the {} signature", this->line[0].lexeme)
+      };
+      return std::nullopt;
+    }
+
+    std::array<std::optional<plabi::value_t>, pl::max_arg_count> args;
+    args.fill(0);
+    for(std::size_t i = 0; i < sign.argc; ++i) {
+      auto value = this->value_resolver.resolve_value(this->line[1 + i], sign.args[i], what);
+      if(!value.has_value()) return std::nullopt;
+      args[i] = value.value();
+    }
+
+    Operation instruction{
+      .arg1 = {args[0].value(), sign.args[0]},
+      .arg2 = {args[1].value(), sign.args[1]},
+      .op = opcode.value()
+    };
+    return instruction;
   }
 
   std::optional<statement_t> parse_line(plc::Diagnostic &what) {

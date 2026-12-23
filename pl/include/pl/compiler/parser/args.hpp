@@ -32,7 +32,7 @@ public:
           current.category != plc::TokenCategory::Literal)
         continue;
       t = current;
-      this->seen = i;
+      this->seen = i + 1;
       return true;
     }
     return false;
@@ -116,12 +116,22 @@ public:
     return static_cast<plabi::value_t>(value);
   }
 
-  std::optional<plabi::value_t> resolve_variable(const token_t &token,
-                                                 plc::Diagnostic &what) {
-    bool defined = this->symbol_table.is_defined(token.lexeme);
-    if (!defined)
-      return std::nullopt;
-    return this->symbol_table.get_defined_symbols().at(token.lexeme);
+  std::optional<plabi::value_t> resolve_variable(const token_t &token, plc::Diagnostic &what) {
+      if (!this->symbol_table.is_defined(token.lexeme)) {
+          what = plc::Diagnostic{
+              .severity = plc::Severity::Error,
+              .code = plc::invalid_value,
+              .span = token.position,
+              .message = std::format(
+                  "undefined symbol '{}'",
+                  token.lexeme
+              )
+          };
+
+          return std::nullopt;
+      }
+
+      return this->symbol_table.get_defined_symbols().at(token.lexeme);
   }
 
   std::optional<plabi::value_t> resolve_value(const token_t &token,

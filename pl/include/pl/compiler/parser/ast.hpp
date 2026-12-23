@@ -40,7 +40,7 @@ inline pl::OpSignature get_op_signature(const Operation &operation) {
   sign.argc += operation.arg2.second == pl::ValueCategory::None ? 0 : 1;
 
   sign.args[0] = operation.arg1.second;
-  sign.args[0] = operation.arg2.second;
+  sign.args[1] = operation.arg2.second;
 
   return sign;
 }
