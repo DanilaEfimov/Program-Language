@@ -715,7 +715,7 @@ TEST(ParserOperation, RecognizesJumpIfWithTwoVariableOperands) {
     auto p = parse(
         ".condition 0d1\n"
         ".target 0d2\n"
-        "jmz condition target\n"
+        "jnz condition target\n"
     );
 
     expect_clean(p);
