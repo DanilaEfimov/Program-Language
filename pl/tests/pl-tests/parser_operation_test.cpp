@@ -796,8 +796,8 @@ TEST(ParserOperation, RecognizesComparisonOps) {
         ".y 0d2\n"
         "eq x 0d1\n"
         "eq x y\n"
-        "lt x 0d1\n"
-        "lt x y\n"
+        "le x 0d1\n"
+        "le x y\n"
     );
 
     expect_clean(p);
