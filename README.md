@@ -3,11 +3,14 @@
 PL is a small, low-level, assembly-like language. The `derpy` compiler turns source files into bytecode for the project's own virtual machine. The language stays close to the machine: instructions operate on values, memory addresses and the instruction pointer.
 
 <p align="right">
-  <a href="https://www.pinterest.com/pin/562598178427685632/">
-    <img src="https://i.pinimg.com/736x/db/c2/03/dbc2033611d1759f0e5a202be9f4e9d1.jpg" alt="Derpy Hooves" width="170">
+  <a href="Derpy.jpeg">
+    <img src="Derpy.jpeg" alt="Derpy Hooves" width="170">
+  </a>
+  <a href="Muffins.jpeg">
+    <img src="Muffins.jpeg" alt="Muffins" width="170">
   </a>
   <br>
-  <sub>Derpy Hooves, keeping an eye on the bytecode. More: <a href="https://ru.pinterest.com/pin/55450639163271999/">one</a> · <a href="https://ru.pinterest.com/pin/912471574507378200/">two</a>.</sub>
+  <sub>Derpy Hooves, keeping an eye on the bytecode.</sub>
 </p>
 
 ## Source syntax
@@ -83,11 +86,11 @@ The first three `end` instructions are skipped storage slots. `pointer` contains
 
 ## Compiler
 
-`derpy` runs four phases: preprocessing, tokenizing, parsing and assembling. For one input file, the default output name uses the `.bytecode` extension. `-o` sets another output path and is only available with one input file.
+`derpy` runs four phases: preprocessing, tokenizing, parsing and assembling. For one input file, the default output name uses the `.plm` extension. `-o` sets another output path and is only available with one input file.
 
 ```sh
 derpy program.pl
-derpy -o program.bytecode program.pl
+derpy -o program.plm program.pl
 ```
 
 | Option | Meaning |
