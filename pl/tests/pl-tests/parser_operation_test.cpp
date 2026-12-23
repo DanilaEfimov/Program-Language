@@ -1,3 +1,4 @@
+
 #include "../../include/pl/compiler/preprocessor/plpp.hpp"
 #include "../../include/pl/compiler/tokenizer/tokenizer.hpp"
 #include "../../include/pl/compiler/parser/parser.hpp"
@@ -5,13 +6,13 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <iomanip>
+#include <iostream>
 #include <sstream>
 #include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
-#include <iomanip>
-#include <iostream>
 
 // ---------------------------------------------------------------- harness
 // (see parser_decl_test.cpp)
@@ -59,30 +60,30 @@ static const char *value_category_name(pl::ValueCategory category) {
 
 static const char *opcode_name(pl::OpCode opcode) {
     switch (opcode) {
-    case pl::OpCode::End:          return "End";
-    case pl::OpCode::AddLiteral:   return "AddLiteral";
-    case pl::OpCode::AddVar:       return "AddVar";
-    case pl::OpCode::MulLiteral:   return "MulLiteral";
-    case pl::OpCode::MulVar:       return "MulVar";
-    case pl::OpCode::DivLiteral:   return "DivLiteral";
-    case pl::OpCode::DivVar:       return "DivVar";
-    case pl::OpCode::EqualLiteral: return "EqualLiteral";
-    case pl::OpCode::EqualVar:     return "EqualVar";
-    case pl::OpCode::LessLiteral:  return "LessLiteral";
-    case pl::OpCode::LessVar:      return "LessVar";
-    case pl::OpCode::RightLiteral: return "RightLiteral";
-    case pl::OpCode::RightVar:     return "RightVar";
-    case pl::OpCode::LeftLiteral:  return "LeftLiteral";
-    case pl::OpCode::LeftVar:      return "LeftVar";
-    case pl::OpCode::WriteLiteral: return "WriteLiteral";
-    case pl::OpCode::WriteVar:     return "WriteVar";
-    case pl::OpCode::Print:        return "Print";
-    case pl::OpCode::Read:         return "Read";
-    case pl::OpCode::JumpLiteral:  return "JumpLiteral";
-    case pl::OpCode::JumpVar:      return "JumpVar";
-    case pl::OpCode::SwitchLiteral:return "SwitchLiteral";
-    case pl::OpCode::SwitchVar:    return "SwitchVar";
-    case pl::OpCode::JumpIf:       return "JumpIf";
+    case pl::OpCode::End:           return "End";
+    case pl::OpCode::AddLiteral:    return "AddLiteral";
+    case pl::OpCode::AddVar:        return "AddVar";
+    case pl::OpCode::MulLiteral:    return "MulLiteral";
+    case pl::OpCode::MulVar:        return "MulVar";
+    case pl::OpCode::DivLiteral:    return "DivLiteral";
+    case pl::OpCode::DivVar:        return "DivVar";
+    case pl::OpCode::EqualLiteral:  return "EqualLiteral";
+    case pl::OpCode::EqualVar:      return "EqualVar";
+    case pl::OpCode::LessLiteral:   return "LessLiteral";
+    case pl::OpCode::LessVar:       return "LessVar";
+    case pl::OpCode::RightLiteral:  return "RightLiteral";
+    case pl::OpCode::RightVar:      return "RightVar";
+    case pl::OpCode::LeftLiteral:   return "LeftLiteral";
+    case pl::OpCode::LeftVar:       return "LeftVar";
+    case pl::OpCode::WriteLiteral:  return "WriteLiteral";
+    case pl::OpCode::WriteVar:      return "WriteVar";
+    case pl::OpCode::Print:         return "Print";
+    case pl::OpCode::Read:          return "Read";
+    case pl::OpCode::JumpLiteral:   return "JumpLiteral";
+    case pl::OpCode::JumpVar:       return "JumpVar";
+    case pl::OpCode::SwitchLiteral: return "SwitchLiteral";
+    case pl::OpCode::SwitchVar:     return "SwitchVar";
+    case pl::OpCode::JumpIf:        return "JumpIf";
     }
 
     return "Unknown";
@@ -130,9 +131,8 @@ static void print_tokens(const std::string &text) {
 static void print_program(const plp::program_t &program) {
     std::cout << "\n========== PROGRAM ==========\n";
 
-    if (program.empty()) {
+    if (program.empty())
         std::cout << "<empty>\n";
-    }
 
     for (std::size_t i = 0; i < program.size(); ++i) {
         const auto &op = program[i];
@@ -196,7 +196,6 @@ static Parsed parse(
         out.symbols[key] = value;
     }
 
-    // Print the resulting intermediate program.
     print_program(out.program);
 
     return out;
@@ -228,6 +227,7 @@ static std::string describe(const Parsed &p) {
         return "<none>";
 
     std::string result;
+
     for (const auto &d : p.diags) {
         if (!result.empty())
             result += " | ";
@@ -240,11 +240,13 @@ static std::string describe(const Parsed &p) {
 
         result += ": " + d.message;
     }
+
     return result;
 }
 
 static void expect_clean(const Parsed &p) {
-    EXPECT_FALSE(has_error(p)) << "Unexpected diagnostics: " << describe(p);
+    EXPECT_FALSE(has_error(p))
+        << "Unexpected diagnostics: " << describe(p);
 }
 
 static void expect_error(const Parsed &p, const std::string &substr) {
@@ -268,6 +270,17 @@ static plp::Operation only_op(const Parsed &p) {
     return p.program.front();
 }
 
+// ---------------------------------------------------------------- helpers
+
+static void expect_arg(
+    const plp::arg_t &arg,
+    plabi::value_t value,
+    pl::ValueCategory category
+) {
+    EXPECT_EQ(arg.first, value);
+    EXPECT_EQ(arg.second, category);
+}
+
 // ---------------------------------------------------------------- happy path
 
 TEST(ParserOperation, AcceptsEndWithoutArguments) {
@@ -278,61 +291,79 @@ TEST(ParserOperation, AcceptsEndWithoutArguments) {
     EXPECT_EQ(p.program[0].op, pl::OpCode::End);
 }
 
-TEST(ParserOperation, AcceptsPrintWithLiteral) {
-    auto p = parse("print 0d42\n");
-
-    expect_clean(p);
-    const auto &op = only_op(p);
-    EXPECT_EQ(op.op, pl::OpCode::Print);
-    EXPECT_EQ(op.arg1.first, 42);
-    EXPECT_EQ(op.arg1.second, pl::ValueCategory::Literal);
-}
-
-TEST(ParserOperation, AcceptsAddLiteralLiteral) {
-    auto p = parse("add 0d1 0d2\n");
-
-    expect_clean(p);
-    const auto &op = only_op(p);
-    EXPECT_EQ(op.op, pl::OpCode::AddLiteral);
-    EXPECT_EQ(op.arg1.first, 1);
-    EXPECT_EQ(op.arg2.first, 2);
-    EXPECT_EQ(op.arg1.second, pl::ValueCategory::Literal);
-    EXPECT_EQ(op.arg2.second, pl::ValueCategory::Literal);
-}
-
-TEST(ParserOperation, AcceptsAddLiteralVariable) {
+TEST(ParserOperation, AcceptsPrintWithVariable) {
     auto p = parse(
-        ".x 0d5\n"
-        "add 0d1 x\n"
+        ".letter 0d1\n"
+        "print letter\n"
     );
 
     expect_clean(p);
-    ASSERT_EQ(p.program.size(), 1u);
-    const auto &op = p.program[0];
-    EXPECT_EQ(op.op, pl::OpCode::AddVar);
-    EXPECT_EQ(op.arg1.first, 1);
-    EXPECT_EQ(op.arg2.first, 5);
-    EXPECT_EQ(op.arg1.second, pl::ValueCategory::Literal);
-    EXPECT_EQ(op.arg2.second, pl::ValueCategory::Variable);
+
+    const auto &op = only_op(p);
+
+    EXPECT_EQ(op.op, pl::OpCode::Print);
+    expect_arg(op.arg1, 1, pl::ValueCategory::Variable);
+    EXPECT_EQ(op.arg2.second, pl::ValueCategory::None);
 }
 
-TEST(ParserOperation, AcceptsEqualVarLiteral) {
+TEST(ParserOperation, AcceptsReadWithLiteral) {
+    auto p = parse("read 0d32\n");
+
+    expect_clean(p);
+
+    const auto &op = only_op(p);
+
+    EXPECT_EQ(op.op, pl::OpCode::Read);
+    expect_arg(op.arg1, 32, pl::ValueCategory::Literal);
+}
+
+TEST(ParserOperation, AcceptsAddVariableLiteral) {
+    auto p = parse(
+        ".x 0d5\n"
+        "add x 0d2\n"
+    );
+
+    expect_clean(p);
+
+    const auto &op = only_op(p);
+
+    EXPECT_EQ(op.op, pl::OpCode::AddLiteral);
+    expect_arg(op.arg1, 5, pl::ValueCategory::Variable);
+    expect_arg(op.arg2, 2, pl::ValueCategory::Literal);
+}
+
+TEST(ParserOperation, AcceptsAddVariableVariable) {
+    auto p = parse(
+        ".x 0d5\n"
+        ".y 0d9\n"
+        "add x y\n"
+    );
+
+    expect_clean(p);
+
+    const auto &op = only_op(p);
+
+    EXPECT_EQ(op.op, pl::OpCode::AddVar);
+    expect_arg(op.arg1, 5, pl::ValueCategory::Variable);
+    expect_arg(op.arg2, 9, pl::ValueCategory::Variable);
+}
+
+TEST(ParserOperation, AcceptsEqualVariableLiteral) {
     auto p = parse(
         ".x 0d7\n"
         "eq x 0d7\n"
     );
 
     expect_clean(p);
-    ASSERT_EQ(p.program.size(), 1u);
-    const auto &op = p.program[0];
+
+    const auto &op = only_op(p);
+
     EXPECT_EQ(op.op, pl::OpCode::EqualLiteral);
-    EXPECT_EQ(op.arg1.first, 7);
-    EXPECT_EQ(op.arg2.first, 7);
-    EXPECT_EQ(op.arg1.second, pl::ValueCategory::Variable);
-    EXPECT_EQ(op.arg2.second, pl::ValueCategory::Literal);
+    expect_arg(op.arg1, 7, pl::ValueCategory::Variable);
+    expect_arg(op.arg2, 7, pl::ValueCategory::Literal);
 }
 
-TEST(ParserOperation, AcceptsEqualVarVar) {
+TEST(ParserOperation, AcceptsEqualVariableVariable) {
     auto p = parse(
         ".x 0d1\n"
         ".y 0d2\n"
@@ -340,22 +371,23 @@ TEST(ParserOperation, AcceptsEqualVarVar) {
     );
 
     expect_clean(p);
-    ASSERT_EQ(p.program.size(), 1u);
-    const auto &op = p.program[0];
+
+    const auto &op = only_op(p);
+
     EXPECT_EQ(op.op, pl::OpCode::EqualVar);
-    EXPECT_EQ(op.arg1.first, 1);
-    EXPECT_EQ(op.arg2.first, 2);
-    EXPECT_EQ(op.arg1.second, pl::ValueCategory::Variable);
-    EXPECT_EQ(op.arg2.second, pl::ValueCategory::Variable);
+    expect_arg(op.arg1, 1, pl::ValueCategory::Variable);
+    expect_arg(op.arg2, 2, pl::ValueCategory::Variable);
 }
 
 TEST(ParserOperation, AcceptsJumpLiteral) {
     auto p = parse("jmp 0d10\n");
 
     expect_clean(p);
+
     const auto &op = only_op(p);
+
     EXPECT_EQ(op.op, pl::OpCode::JumpLiteral);
-    EXPECT_EQ(op.arg1.first, 10);
+    expect_arg(op.arg1, 10, pl::ValueCategory::Literal);
 }
 
 TEST(ParserOperation, AcceptsJumpVariable) {
@@ -365,33 +397,62 @@ TEST(ParserOperation, AcceptsJumpVariable) {
     );
 
     expect_clean(p);
+
     const auto &op = only_op(p);
+
     EXPECT_EQ(op.op, pl::OpCode::JumpVar);
-    EXPECT_EQ(op.arg1.first, 10);
-    EXPECT_EQ(op.arg1.second, pl::ValueCategory::Variable);
+    expect_arg(op.arg1, 10, pl::ValueCategory::Variable);
 }
 
-TEST(ParserOperation, AcceptsWriteLiteralVariableOperands) {
+TEST(ParserOperation, AcceptsWriteVariableLiteralOperands) {
     auto p = parse(
         ".x 0d1\n"
-        "write 0d2 x\n"
+        "write x 0d2\n"
     );
 
     expect_clean(p);
+
     const auto &op = only_op(p);
+
     EXPECT_EQ(op.op, pl::OpCode::WriteLiteral);
-    EXPECT_EQ(op.arg1.first, 2);
-    EXPECT_EQ(op.arg2.first, 1);
+    expect_arg(op.arg1, 1, pl::ValueCategory::Variable);
+    expect_arg(op.arg2, 2, pl::ValueCategory::Literal);
+}
+
+TEST(ParserOperation, AcceptsWriteVariableVariableOperands) {
+    auto p = parse(
+        ".x 0d1\n"
+        ".y 0d2\n"
+        "write x y\n"
+    );
+
+    expect_clean(p);
+
+    const auto &op = only_op(p);
+
+    EXPECT_EQ(op.op, pl::OpCode::WriteVar);
+    expect_arg(op.arg1, 1, pl::ValueCategory::Variable);
+    expect_arg(op.arg2, 2, pl::ValueCategory::Variable);
 }
 
 TEST(ParserOperation, AcceptsBinaryLiteralForms) {
-    auto p = parse("add 0xFF 0b1010\n");
+    auto p = parse(
+        ".x 0d5\n"
+        "add x 0xFF\n"
+        "add x 0b1010\n"
+    );
 
     expect_clean(p);
-    const auto &op = only_op(p);
-    EXPECT_EQ(op.op, pl::OpCode::AddLiteral);
-    EXPECT_EQ(op.arg1.first, 0xFF);
-    EXPECT_EQ(op.arg2.first, 0b1010);
+
+    ASSERT_EQ(p.program.size(), 2u);
+
+    EXPECT_EQ(p.program[0].op, pl::OpCode::AddLiteral);
+    expect_arg(p.program[0].arg1, 5, pl::ValueCategory::Variable);
+    expect_arg(p.program[0].arg2, 0xFF, pl::ValueCategory::Literal);
+
+    EXPECT_EQ(p.program[1].op, pl::OpCode::AddLiteral);
+    expect_arg(p.program[1].arg1, 5, pl::ValueCategory::Variable);
+    expect_arg(p.program[1].arg2, 0b1010, pl::ValueCategory::Literal);
 }
 
 // ---------------------------------------------------------------- multi-line programs
@@ -399,20 +460,25 @@ TEST(ParserOperation, AcceptsBinaryLiteralForms) {
 TEST(ParserOperation, KeepsProgramOrder) {
     auto p = parse(
         ".x 0d1\n"
-        "add 0d1 x\n"
-        "print 0d2\n"
+        ".y 0d2\n"
+        "add x 0d1\n"
+        "print x\n"
         "end\n"
     );
 
     expect_clean(p);
+
     ASSERT_EQ(p.program.size(), 3u);
-    EXPECT_EQ(p.program[0].op, pl::OpCode::AddVar);
+    EXPECT_EQ(p.program[0].op, pl::OpCode::AddLiteral);
     EXPECT_EQ(p.program[1].op, pl::OpCode::Print);
     EXPECT_EQ(p.program[2].op, pl::OpCode::End);
 }
 
 TEST(ParserOperation, ProgramIsEmptyForDeclarationsOnly) {
-    auto p = parse(".x 0d1\n.y 0d2\n");
+    auto p = parse(
+        ".x 0d1\n"
+        ".y 0d2\n"
+    );
 
     expect_clean(p);
     EXPECT_TRUE(p.program.empty());
@@ -428,14 +494,20 @@ TEST(ParserOperation, RejectsUnknownMnemonic) {
 }
 
 TEST(ParserOperation, RejectsMoreOperandsThanGrammarAllows) {
-    auto p = parse("print 0d1 0d2 0d3\n");
+    auto p = parse(
+        ".x 0d1\n"
+        "print x 0d2 0d3\n"
+    );
 
     EXPECT_TRUE(has_error(p));
     EXPECT_TRUE(p.program.empty());
 }
 
 TEST(ParserOperation, RejectsTooFewOperands) {
-    auto p = parse("add 0d1\n");
+    auto p = parse(
+        ".x 0d1\n"
+        "add x\n"
+    );
 
     EXPECT_TRUE(has_error(p));
     EXPECT_TRUE(p.program.empty());
@@ -458,21 +530,24 @@ TEST(ParserOperation, RejectsOperandForEnd) {
 // ---------------------------------------------------------------- value resolution
 
 TEST(ParserOperation, RejectsUndefinedVariableOperand) {
-    auto p = parse("add 0d1 ghost\n");
+    auto p = parse("add ghost 0d1\n");
 
     EXPECT_TRUE(has_error(p));
     EXPECT_TRUE(p.program.empty());
 }
 
-TEST(ParserOperation, RejectsUndefinedVariableInVariableSlot) {
-    auto p = parse("eq x 0d1\n");
+TEST(ParserOperation, RejectsUndefinedVariableInSecondVariableSlot) {
+    auto p = parse(
+        ".x 0d1\n"
+        "add x ghost\n"
+    );
 
     EXPECT_TRUE(has_error(p));
     EXPECT_TRUE(p.program.empty());
 }
 
 TEST(ParserOperation, RejectsLiteralInVariableSlot) {
-    auto p = parse("eq 0d1 0d2\n");
+    auto p = parse("add 0d1 0d2\n");
 
     EXPECT_TRUE(has_error(p));
     EXPECT_TRUE(p.program.empty());
@@ -481,64 +556,86 @@ TEST(ParserOperation, RejectsLiteralInVariableSlot) {
 TEST(ParserOperation, RejectsVariableInLiteralSlot) {
     auto p = parse(
         ".x 0d1\n"
-        "print x\n"
+        "read x\n"
     );
 
-    // print ожидает Literal
+    EXPECT_TRUE(has_error(p));
+    EXPECT_TRUE(p.program.empty());
+}
+
+TEST(ParserOperation, RejectsOldWriteOperandOrder) {
+    auto p = parse(
+        ".x 0d1\n"
+        "write 0d2 x\n"
+    );
+
     EXPECT_TRUE(has_error(p));
     EXPECT_TRUE(p.program.empty());
 }
 
 TEST(ParserOperation, ResolvesPredefinedVariables) {
     auto p = parse(
-        "add 0d1 preset\n",
-        {{"preset", 0x20}}
+        "add dst preset\n",
+        {
+            {"dst", 0x10},
+            {"preset", 0x20}
+        }
     );
 
     expect_clean(p);
+
     const auto &op = only_op(p);
+
     EXPECT_EQ(op.op, pl::OpCode::AddVar);
-    EXPECT_EQ(op.arg2.first, 0x20);
-    EXPECT_EQ(op.arg2.second, pl::ValueCategory::Variable);
+    expect_arg(op.arg1, 0x10, pl::ValueCategory::Variable);
+    expect_arg(op.arg2, 0x20, pl::ValueCategory::Variable);
 }
 
 TEST(ParserOperation, CaseInsensitiveVariableLookup) {
     auto p = parse(
         ".FOO 0d9\n"
-        "add 0d1 foo\n",
+        "add foo 0d1\n",
         {},
         plp::OverwritePolicy::Overwrite,
         false
     );
 
     expect_clean(p);
+
     const auto &op = only_op(p);
-    EXPECT_EQ(op.arg2.first, 9);
+
+    EXPECT_EQ(op.op, pl::OpCode::AddLiteral);
+    expect_arg(op.arg1, 9, pl::ValueCategory::Variable);
+    expect_arg(op.arg2, 1, pl::ValueCategory::Literal);
 }
 
 // ---------------------------------------------------------------- literal diagnostics
 
 TEST(ParserOperation, RejectsUnsupportedLiteralPrefix) {
-    auto p = parse("print 0h1\n");
+    auto p = parse("read 0h1\n");
 
     EXPECT_TRUE(has_error(p));
     EXPECT_TRUE(p.program.empty());
 }
 
 TEST(ParserOperation, RejectsLiteralWithoutDigits) {
-    auto p = parse("print 0x\n");
+    auto p = parse("read 0x\n");
 
     EXPECT_TRUE(has_error(p));
     EXPECT_TRUE(p.program.empty());
 }
 
 TEST(ParserOperation, ReportsLiteralOverflowAsWarningButKeepsOp) {
-    auto p = parse("print 0xFFFFFFFFFFFFFFFFFF\n");
+    auto p = parse("read 0xFFFFFFFFFFFFFFFFFF\n");
 
     EXPECT_FALSE(has_error(p));
     EXPECT_TRUE(has_warning(p));
+
     const auto &op = only_op(p);
+
+    EXPECT_EQ(op.op, pl::OpCode::Read);
     EXPECT_EQ(op.arg1.first, UINT32_MAX);
+    EXPECT_EQ(op.arg1.second, pl::ValueCategory::Literal);
 }
 
 // ---------------------------------------------------------------- input handling
@@ -547,6 +644,7 @@ TEST(ParserOperation, AcceptsLineWithoutTrailingNewline) {
     auto p = parse("end");
 
     expect_clean(p);
+
     ASSERT_EQ(p.program.size(), 1u);
     EXPECT_EQ(p.program[0].op, pl::OpCode::End);
 }
@@ -555,7 +653,8 @@ TEST(ParserOperation, BlankLinesDoNotProduceOps) {
     auto p = parse("\n\nend\n\n");
 
     expect_clean(p);
-    EXPECT_EQ(p.program.size(), 1u);
+    ASSERT_EQ(p.program.size(), 1u);
+    EXPECT_EQ(p.program[0].op, pl::OpCode::End);
 }
 
 TEST(ParserOperation, CommentsDoNotProduceOps) {
@@ -566,30 +665,32 @@ TEST(ParserOperation, CommentsDoNotProduceOps) {
     );
 
     expect_clean(p);
-    EXPECT_EQ(p.program.size(), 1u);
+    ASSERT_EQ(p.program.size(), 1u);
+    EXPECT_EQ(p.program[0].op, pl::OpCode::End);
 }
 
 // ---------------------------------------------------------------- signature coverage
 
-TEST(ParserOperation, RecognizesPrintJumpAndSwitchLiteralOps) {
-    const std::pair<const char *, pl::OpCode> cases[] = {
-        {"print", pl::OpCode::Print},
-        {"jmp", pl::OpCode::JumpLiteral},
-        {"switch", pl::OpCode::SwitchLiteral},
-    };
+TEST(ParserOperation, RecognizesPrintJumpAndSwitch) {
+    auto p = parse(
+        ".x 0d1\n"
+        "print x\n"
+        "jmp 0d10\n"
+        "switch 0d1\n"
+    );
 
-    for (const auto &[mnemonic, expected] : cases) {
-        auto p = parse(std::string(mnemonic) + " 0d1\n");
+    expect_clean(p);
 
-        expect_clean(p);
-        ASSERT_EQ(p.program.size(), 1u) << mnemonic;
+    ASSERT_EQ(p.program.size(), 3u);
 
-        EXPECT_EQ(p.program[0].op, expected) << mnemonic;
-        EXPECT_EQ(
-            p.program[0].arg1.second,
-            pl::ValueCategory::Literal
-        ) << mnemonic;
-    }
+    EXPECT_EQ(p.program[0].op, pl::OpCode::Print);
+    expect_arg(p.program[0].arg1, 1, pl::ValueCategory::Variable);
+
+    EXPECT_EQ(p.program[1].op, pl::OpCode::JumpLiteral);
+    expect_arg(p.program[1].arg1, 10, pl::ValueCategory::Literal);
+
+    EXPECT_EQ(p.program[2].op, pl::OpCode::SwitchLiteral);
+    expect_arg(p.program[2].arg1, 1, pl::ValueCategory::Literal);
 }
 
 TEST(ParserOperation, RecognizesJumpAndSwitchVariableOps) {
@@ -600,9 +701,30 @@ TEST(ParserOperation, RecognizesJumpAndSwitchVariableOps) {
     );
 
     expect_clean(p);
+
     ASSERT_EQ(p.program.size(), 2u);
+
     EXPECT_EQ(p.program[0].op, pl::OpCode::JumpVar);
     EXPECT_EQ(p.program[1].op, pl::OpCode::SwitchVar);
+
+    expect_arg(p.program[0].arg1, 1, pl::ValueCategory::Variable);
+    expect_arg(p.program[1].arg1, 1, pl::ValueCategory::Variable);
+}
+
+TEST(ParserOperation, RecognizesJumpIfWithTwoVariableOperands) {
+    auto p = parse(
+        ".condition 0d1\n"
+        ".target 0d2\n"
+        "jmz condition target\n"
+    );
+
+    expect_clean(p);
+
+    const auto &op = only_op(p);
+
+    EXPECT_EQ(op.op, pl::OpCode::JumpIf);
+    expect_arg(op.arg1, 1, pl::ValueCategory::Variable);
+    expect_arg(op.arg2, 2, pl::ValueCategory::Variable);
 }
 
 TEST(ParserOperation, RecognizesAllShifts) {
@@ -615,32 +737,57 @@ TEST(ParserOperation, RecognizesAllShifts) {
     );
 
     expect_clean(p);
+
     ASSERT_EQ(p.program.size(), 4u);
+
     EXPECT_EQ(p.program[0].op, pl::OpCode::LeftLiteral);
     EXPECT_EQ(p.program[1].op, pl::OpCode::LeftVar);
     EXPECT_EQ(p.program[2].op, pl::OpCode::RightLiteral);
     EXPECT_EQ(p.program[3].op, pl::OpCode::RightVar);
+
+    expect_arg(p.program[0].arg1, 1, pl::ValueCategory::Literal);
+    expect_arg(p.program[1].arg1, 1, pl::ValueCategory::Variable);
+    expect_arg(p.program[2].arg1, 1, pl::ValueCategory::Literal);
+    expect_arg(p.program[3].arg1, 1, pl::ValueCategory::Variable);
 }
 
 TEST(ParserOperation, RecognizesAllArithmeticBinaryOps) {
     auto p = parse(
         ".x 0d1\n"
-        "add 0d1 0d2\n"
-        "add 0d1 x\n"
-        "mul 0d1 0d2\n"
-        "mul 0d1 x\n"
-        "div 0d1 0d2\n"
-        "div 0d1 x\n"
+        ".y 0d2\n"
+        "add x 0d2\n"
+        "add x y\n"
+        "mul x 0d2\n"
+        "mul x y\n"
+        "div x 0d2\n"
+        "div x y\n"
     );
 
     expect_clean(p);
+
     ASSERT_EQ(p.program.size(), 6u);
+
     EXPECT_EQ(p.program[0].op, pl::OpCode::AddLiteral);
     EXPECT_EQ(p.program[1].op, pl::OpCode::AddVar);
     EXPECT_EQ(p.program[2].op, pl::OpCode::MulLiteral);
     EXPECT_EQ(p.program[3].op, pl::OpCode::MulVar);
     EXPECT_EQ(p.program[4].op, pl::OpCode::DivLiteral);
     EXPECT_EQ(p.program[5].op, pl::OpCode::DivVar);
+
+    for (std::size_t i = 0; i < p.program.size(); ++i) {
+        expect_arg(
+            p.program[i].arg1,
+            1,
+            pl::ValueCategory::Variable
+        );
+
+        EXPECT_EQ(
+            p.program[i].arg2.second,
+            i % 2 == 0
+                ? pl::ValueCategory::Literal
+                : pl::ValueCategory::Variable
+        );
+    }
 }
 
 TEST(ParserOperation, RecognizesComparisonOps) {
@@ -654,23 +801,41 @@ TEST(ParserOperation, RecognizesComparisonOps) {
     );
 
     expect_clean(p);
+
     ASSERT_EQ(p.program.size(), 4u);
+
     EXPECT_EQ(p.program[0].op, pl::OpCode::EqualLiteral);
     EXPECT_EQ(p.program[1].op, pl::OpCode::EqualVar);
     EXPECT_EQ(p.program[2].op, pl::OpCode::LessLiteral);
     EXPECT_EQ(p.program[3].op, pl::OpCode::LessVar);
+
+    for (const auto &op : p.program)
+        EXPECT_EQ(op.arg1.second, pl::ValueCategory::Variable);
+
+    EXPECT_EQ(p.program[0].arg2.second, pl::ValueCategory::Literal);
+    EXPECT_EQ(p.program[1].arg2.second, pl::ValueCategory::Variable);
+    EXPECT_EQ(p.program[2].arg2.second, pl::ValueCategory::Literal);
+    EXPECT_EQ(p.program[3].arg2.second, pl::ValueCategory::Variable);
 }
 
 TEST(ParserOperation, RecognizesWriteOps) {
     auto p = parse(
         ".x 0d1\n"
         ".y 0d2\n"
-        "write 0d5 x\n"
-        "write y x\n"
+        "write x 0d5\n"
+        "write x y\n"
     );
 
     expect_clean(p);
+
     ASSERT_EQ(p.program.size(), 2u);
+
     EXPECT_EQ(p.program[0].op, pl::OpCode::WriteLiteral);
     EXPECT_EQ(p.program[1].op, pl::OpCode::WriteVar);
+
+    expect_arg(p.program[0].arg1, 1, pl::ValueCategory::Variable);
+    expect_arg(p.program[0].arg2, 5, pl::ValueCategory::Literal);
+
+    expect_arg(p.program[1].arg1, 1, pl::ValueCategory::Variable);
+    expect_arg(p.program[1].arg2, 2, pl::ValueCategory::Variable);
 }
