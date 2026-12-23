@@ -10,6 +10,7 @@ add_executable(tokenizer_test tokenizer_test.cpp)
 add_executable(parser_decl_test parser_decl_test.cpp)
 add_executable(bnf_walker_test bnf_walker_test.cpp)
 add_executable(bnf_test bnf_test.cpp)
+add_executable(parser_operation_test parser_operation_test.cpp)
 
 add_test(NAME plpp_test COMMAND plpp_test)
 add_test(NAME tokenizer_test COMMAND tokenizer_test)
@@ -29,9 +30,15 @@ target_link_libraries(parser_decl_test
     GTest::gtest_main
 )
 
+target_link_libraries(parser_operation_test
+    PRIVATE
+    GTest::gtest_main
+)
+
 include(GoogleTest)
 
 gtest_discover_tests(parser_decl_test)
 gtest_discover_tests(bnf_test)
 gtest_discover_tests(bnf_walker_test)
+gtest_discover_tests(parser_operation_test)
 
