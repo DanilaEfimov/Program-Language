@@ -4,9 +4,9 @@ PL is a small, low-level, assembly-like language. The `derpy` compiler turns sou
 
 <p align="right">
   <a href="Derpy.jpeg">
-    <img src="Derpy.jpeg" alt="Derpy Hooves" width="170">
+    <img src="doc/Derpy.jpeg" alt="Derpy Hooves" width="170">
   </a>
-  <a href="Muffins.jpeg">
+  <a href="doc/Muffins.jpeg">
     <img src="Muffins.jpeg" alt="Muffins" width="170">
   </a>
   <br>
