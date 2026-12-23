@@ -15,24 +15,33 @@ add_executable(parser_operation_test parser_operation_test.cpp)
 add_test(NAME plpp_test COMMAND plpp_test)
 add_test(NAME tokenizer_test COMMAND tokenizer_test)
 
-target_link_libraries(bnf_test
-    PRIVATE
-    GTest::gtest_main
-)
-
-target_link_libraries(bnf_walker_test
-    PRIVATE
-    GTest::gtest_main
-)
-
 target_link_libraries(parser_decl_test
     PRIVATE
+    pl::compiler
     GTest::gtest_main
 )
 
 target_link_libraries(parser_operation_test
     PRIVATE
+    pl::compiler
     GTest::gtest_main
+)
+
+target_link_libraries(bnf_test
+    PRIVATE
+    pl::compiler
+    GTest::gtest_main
+)
+
+target_link_libraries(bnf_walker_test
+    PRIVATE
+    pl::compiler
+    GTest::gtest_main
+)
+
+target_link_libraries(tokenizer_test
+    PRIVATE
+    Boost::json
 )
 
 include(GoogleTest)
