@@ -9,10 +9,6 @@ class PlCompiler {
 
 public:
   PlCompiler(Processing &p) : processing(p) {}
-
-  const std::vector<plc::Diagnostic> &compile() {
-    return this->processing.run();
-  }
 };
 
 } // namespace plc

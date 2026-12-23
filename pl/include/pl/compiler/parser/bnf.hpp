@@ -246,34 +246,30 @@ struct BnfWalker {
     std::size_t nextSeenSentenceToken = 0;
   };
 
-  static bool go_impl(const std::vector<plc::Token> &sentence,
-                    const Rule &r,
-                    SentencePointer &p,
-                    plc::Diagnostic &what) {
+  static bool go_impl(const std::vector<plc::Token> &sentence, const Rule &r,
+                      SentencePointer &p, plc::Diagnostic &what) {
     while (p.nextSeenRuleTerm < r.size()) {
-        const SentencePointer current = p;
+      const SentencePointer current = p;
 
-        if (!BnfWalker::skipFixed(sentence, r, p, what))
-            return false;
+      if (!BnfWalker::skipFixed(sentence, r, p, what))
+        return false;
 
-        if (p.nextSeenRuleTerm == r.size())
-            return true;
+      if (p.nextSeenRuleTerm == r.size())
+        return true;
 
-        if (!BnfWalker::checkBlock(sentence, r, p, what))
-            return false;
+      if (!BnfWalker::checkBlock(sentence, r, p, what))
+        return false;
 
-        if (p.nextSeenRuleTerm == r.size())
-            return true;
+      if (p.nextSeenRuleTerm == r.size())
+        return true;
 
-        if (current.nextSeenRuleTerm == p.nextSeenRuleTerm &&
-            current.nextSeenSentenceToken == p.nextSeenSentenceToken) {
-            what = plc::Diagnostic{
-                .severity = plc::Severity::Error,
-                .code = plc::bnf_unresolvable_sentence,
-                .message = "can not reach the end of the rule"
-            };
-            return false;
-        }
+      if (current.nextSeenRuleTerm == p.nextSeenRuleTerm &&
+          current.nextSeenSentenceToken == p.nextSeenSentenceToken) {
+        what = plc::Diagnostic{.severity = plc::Severity::Error,
+                               .code = plc::bnf_unresolvable_sentence,
+                               .message = "can not reach the end of the rule"};
+        return false;
+      }
     }
 
     return true;
@@ -288,8 +284,8 @@ struct BnfWalker {
   }
 
   static bool checkBlock(const std::vector<plc::Token> &sentence,
-                       const Rule &rule, SentencePointer &p,
-                       plc::Diagnostic &what) {
+                         const Rule &rule, SentencePointer &p,
+                         plc::Diagnostic &what) {
     const auto block_begin = p.nextSeenRuleTerm;
     const auto opening = rule[block_begin].scope;
     const auto closing = blockClosing(opening);
@@ -315,12 +311,9 @@ struct BnfWalker {
 
       plc::Diagnostic candidate_diagnostic{};
 
-      if (!BnfWalker::go_impl(
-              sentence,
-              rule.subspan(begin, end - begin),
-              candidate,
-              candidate_diagnostic)) {
-          return false;
+      if (!BnfWalker::go_impl(sentence, rule.subspan(begin, end - begin),
+                              candidate, candidate_diagnostic)) {
+        return false;
       }
 
       matched_sentence_end = candidate.nextSeenSentenceToken;
@@ -328,60 +321,58 @@ struct BnfWalker {
     };
 
     for (std::size_t i = block_begin + 1; i < rule.size(); ++i) {
-        const auto scope = rule[i].scope;
+      const auto scope = rule[i].scope;
 
-        if (scope == opening)
-            ++balance;
-        else if (scope == closing)
-            --balance;
-        else if (scope == other_opening)
-            ++other_scope_balance;
-        else if (scope == other_closing)
-            --other_scope_balance;
+      if (scope == opening)
+        ++balance;
+      else if (scope == closing)
+        --balance;
+      else if (scope == other_opening)
+        ++other_scope_balance;
+      else if (scope == other_closing)
+        --other_scope_balance;
 
-        if (opening == SC::AltOpen &&
-            scope == SC::Sep &&
-            balance == 1 &&
-            other_scope_balance == 0) {
+      if (opening == SC::AltOpen && scope == SC::Sep && balance == 1 &&
+          other_scope_balance == 0) {
 
-            if (!matched)
-                matched = try_fragment(branch_begin, i);
+        if (!matched)
+          matched = try_fragment(branch_begin, i);
 
-            branch_begin = i + 1;
-            continue;
+        branch_begin = i + 1;
+        continue;
+      }
+
+      if (balance == 0) {
+        if (opening == SC::OptOpen) {
+          matched = try_fragment(block_begin + 1, i);
+
+          p.nextSeenRuleTerm = i + 1;
+
+          if (matched)
+            p.nextSeenSentenceToken = matched_sentence_end;
+
+          return true;
         }
 
-        if (balance == 0) {
-            if (opening == SC::OptOpen) {
-                matched = try_fragment(block_begin + 1, i);
+        if (opening == SC::AltOpen) {
+          if (!matched)
+            matched = try_fragment(branch_begin, i);
 
-                p.nextSeenRuleTerm = i + 1;
+          if (!matched) {
+            what = plc::Diagnostic{
+                .severity = plc::Severity::Error,
+                .code = plc::bnf_unresolvable_sentence,
+                .span = sentence.front().position,
+                .message = "no one bnf option has been matched",
+            };
+            return false;
+          }
 
-                if (matched)
-                    p.nextSeenSentenceToken = matched_sentence_end;
-
-                return true;
-            }
-
-            if (opening == SC::AltOpen) {
-                if (!matched)
-                    matched = try_fragment(branch_begin, i);
-
-                if (!matched) {
-                    what = plc::Diagnostic{
-                        .severity = plc::Severity::Error,
-                        .code = plc::bnf_unresolvable_sentence,
-                        .span = sentence.front().position,
-                        .message = "no one bnf option has been matched",
-                    };
-                    return false;
-                }
-
-                p.nextSeenRuleTerm = i + 1;
-                p.nextSeenSentenceToken = matched_sentence_end;
-                return true;
-            }
+          p.nextSeenRuleTerm = i + 1;
+          p.nextSeenSentenceToken = matched_sentence_end;
+          return true;
         }
+      }
     }
 
     what = plc::Diagnostic{
@@ -413,20 +404,19 @@ struct BnfWalker {
       p.nextSeenSentenceToken++;
     }
 
-    if(p.nextSeenRuleTerm >= rule.size())
+    if (p.nextSeenRuleTerm >= rule.size())
       return true;
 
-    
-    if(rule[p.nextSeenRuleTerm].scope == Scope::Fix) {
-      what = plc::Diagnostic{
-        .severity=plc::Severity::Error,
-        .code=plc::bnf_unresolvable_sentence,
-        .span = sentence.empty() ? plc::GlobalPosition{} : sentence.front().position,
-        .message="not enought terms was given"
-      };
+    if (rule[p.nextSeenRuleTerm].scope == Scope::Fix) {
+      what =
+          plc::Diagnostic{.severity = plc::Severity::Error,
+                          .code = plc::bnf_unresolvable_sentence,
+                          .span = sentence.empty() ? plc::GlobalPosition{}
+                                                   : sentence.front().position,
+                          .message = "not enought terms was given"};
       return false;
     }
-    
+
     return true;
   }
 };

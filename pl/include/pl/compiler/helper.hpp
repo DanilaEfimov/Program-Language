@@ -75,21 +75,6 @@ public:
     return c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
   }
 
-  // static tokensize try_identifier(std::istream &in) {
-  //   int ch = in.peek();
-  //   if (ch == std::char_traits<char>::eof() ||
-  //       TokenRecognizer::is_digit_dec(ch))
-  //     return TokenRecognizer::no_match;
-
-  //   tokensize length = 1;
-  //   while (is_ident_char(in.peek()) || is_digit_dec(in.peek())) {
-  //     in.get();
-  //     length++;
-  //   }
-
-  //   return length;
-  // }
-
   static bool try_identifier(std::istream &in, std::string &out) {
     int ch = in.peek();
     out.clear();

@@ -4,12 +4,16 @@
 #include "../diagnostics/diagnostic.hpp"
 #include "../diagnostics/errors.hpp"
 #include "../mnemonic.hpp"
+#include "../pipeline/dumps.hpp"
 #include "args.hpp"
 #include "ast.hpp"
 #include "bnf.hpp"
 #include "inspector.hpp"
 #include "semantics.hpp"
 #include "symbols.hpp"
+
+#include <boost/json.hpp>
+
 #include <span>
 #include <variant>
 #include <vector>
@@ -28,28 +32,26 @@ class Parser {
   Inspector inspector;
   program_t program;
 
+  bool dump = false;
+  plc::ParsingDumper *dump_stream = nullptr;
+
   std::vector<token_t> line;
   bool eof_seen = false;
 
   pl::OpSignature parse_signature(ArgsLine args) {
-      token_t current;
+    token_t current;
 
-      pl::OpSignature res{
-          .argc = 0,
-          .args = {
-              pl::ValueCategory::None,
-              pl::ValueCategory::None
-          }
-      };
+    pl::OpSignature res{
+        .argc = 0, .args = {pl::ValueCategory::None, pl::ValueCategory::None}};
 
-      while (args.next(current)) {
-          if (res.argc < pl::max_arg_count)
-              res.args[res.argc] = categorize_value(current);
+    while (args.next(current)) {
+      if (res.argc < pl::max_arg_count)
+        res.args[res.argc] = categorize_value(current);
 
-          ++res.argc;
-      }
+      ++res.argc;
+    }
 
-      return res;
+    return res;
   }
 
   void fill_line() {
@@ -62,9 +64,9 @@ class Parser {
           return;
         }
 
-        if(last.category != plc::TokenCategory::Space)
+        if (last.category != plc::TokenCategory::Space)
           this->line.push_back(last);
-        
+
         last = this->tokenizer.next();
       }
     } while (this->line.empty() && !this->eof_seen);
@@ -149,7 +151,7 @@ class Parser {
     this->context.opToken = this->line[0];
 
     auto sign = this->parse_signature(
-        ArgsLine(std::span{this->line}.subspan(1, this->line.size()-1)));
+        ArgsLine(std::span{this->line}.subspan(1, this->line.size() - 1)));
 
     if (sign.argc > pl::max_arg_count) {
       plc::Diagnostic what{.severity = plc::Severity::Error,
@@ -172,39 +174,36 @@ class Parser {
           .code = plc::invalid_call,
           .span = this->context.opToken.position,
           .message = "operand types do not match the mnemonic signature",
-          .fix = std::format(
-              "see the {} signature",
-              this->context.opToken.lexeme
-          )
-      };
+          .fix = std::format("see the {} signature",
+                             this->context.opToken.lexeme)};
 
       return std::nullopt;
     }
 
-    if(this->line.size() != 1 + sign.argc) {
+    if (this->line.size() != 1 + sign.argc) {
       what = plc::Diagnostic{
-        .severity=plc::Severity::Error,
-        .code=plc::invalid_call,
-        .span=this->line.size() > 1 ? this->line[1].position : this->line[0].position,
-        .message="argument count does not match the signature",
-        .fix=std::format("see the {} signature", this->line[0].lexeme)
-      };
+          .severity = plc::Severity::Error,
+          .code = plc::invalid_call,
+          .span = this->line.size() > 1 ? this->line[1].position
+                                        : this->line[0].position,
+          .message = "argument count does not match the signature",
+          .fix = std::format("see the {} signature", this->line[0].lexeme)};
       return std::nullopt;
     }
 
     std::array<std::optional<plabi::value_t>, pl::max_arg_count> args;
     args.fill(0);
-    for(std::size_t i = 0; i < sign.argc; ++i) {
-      auto value = this->value_resolver.resolve_value(this->line[1 + i], sign.args[i], what);
-      if(!value.has_value()) return std::nullopt;
+    for (std::size_t i = 0; i < sign.argc; ++i) {
+      auto value = this->value_resolver.resolve_value(this->line[1 + i],
+                                                      sign.args[i], what);
+      if (!value.has_value())
+        return std::nullopt;
       args[i] = value.value();
     }
 
-    Operation instruction{
-      .arg1 = {args[0].value(), sign.args[0]},
-      .arg2 = {args[1].value(), sign.args[1]},
-      .op = opcode.value()
-    };
+    Operation instruction{.arg1 = {args[0].value(), sign.args[0]},
+                          .arg2 = {args[1].value(), sign.args[1]},
+                          .op = opcode.value()};
     return instruction;
   }
 
@@ -226,9 +225,11 @@ class Parser {
 
 public:
   explicit Parser(plc::Tokenizer &tk, InspectorConfig icfg,
-                  SymbolTableConfig tcfg)
+                  SymbolTableConfig tcfg, bool dump = false,
+                  plc::ParsingDumper *dump_stream = nullptr)
       : tokenizer(tk), inspector(icfg), context(tcfg),
-        value_resolver(this->context.symbol_table) {}
+        value_resolver(this->context.symbol_table), dump(dump),
+        dump_stream(dump_stream) {}
 
   void parse_program() {
     while (!this->finished()) {
@@ -245,6 +246,9 @@ public:
     plc::Diagnostic what;
     auto statement = this->parse_line(what);
     if (statement.has_value()) {
+      if (this->dump && this->dump_stream)
+        *this->dump_stream << statement.value();
+
       if (!what.message.empty())
         this->inspector.note(what);
 

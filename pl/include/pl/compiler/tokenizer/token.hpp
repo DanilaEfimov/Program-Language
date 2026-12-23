@@ -33,6 +33,10 @@ struct LocalPosition {
   std::size_t column;
 };
 
+inline bool operator==(LocalPosition left, LocalPosition right) {
+  return left.column = right.column && left.line == right.line;
+}
+
 using fileid_t = std::uint16_t;
 
 struct GlobalPosition {

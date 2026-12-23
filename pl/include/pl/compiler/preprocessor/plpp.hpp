@@ -4,12 +4,16 @@
 #include "../helper.hpp"
 #include "symbols.hpp"
 #include <istream>
+#include <ostream>
 
 namespace plpp {
 
 class Plpp {
 
   std::istream &source;
+
+  bool dump = false;
+  std::ostream *dump_stream = nullptr;
 
   int lookahead = EOF;
   bool has_lookahead = false;
@@ -67,7 +71,9 @@ class Plpp {
   }
 
 public:
-  explicit Plpp(std::istream &in) : source(in) {}
+  explicit Plpp(std::istream &in, bool dump = false,
+                std::ostream *dump_stream = nullptr)
+      : source(in), dump(dump), dump_stream(dump_stream) {}
 
   int peek() {
     this->skip_ignored();
@@ -76,7 +82,12 @@ public:
 
   int get() {
     this->skip_ignored();
-    return this->raw_get();
+    int ch = this->raw_get();
+
+    if (this->dump && this->dump_stream && ch != EOF)
+      this->dump_stream->put(static_cast<char>(ch));
+
+    return ch;
   }
 
   plc::LocalPosition current_position() const {

@@ -2,9 +2,13 @@
 
 #include "../helper.hpp"
 #include "../keywords.hpp"
+#include "../pipeline/dumps.hpp"
 #include "../preprocessor/plpp.hpp"
 #include "literal.hpp"
 #include "token.hpp"
+
+#include <boost/json.hpp>
+
 #include <cstdint>
 #include <format>
 #include <istream>
@@ -15,10 +19,10 @@ class Tokenizer {
   plpp::Plpp &source;
   fileid_t file;
 
-public:
-  Tokenizer(plpp::Plpp &in, fileid_t file) : source(in), file(file) {}
+  bool dump = false;
+  TokenizingDumper *dump_stream = nullptr;
 
-  Token next() {
+  Token next_impl() {
     Token token;
 
     this->source.peek();
@@ -150,6 +154,20 @@ public:
 
       return Token{word, current_position, category};
     }
+  }
+
+public:
+  Tokenizer(plpp::Plpp &in, fileid_t file, bool dump = false,
+            TokenizingDumper *dump_stream = nullptr)
+      : source(in), file(file), dump(dump), dump_stream(dump_stream) {}
+
+  Token next() {
+    Token token = this->next_impl();
+
+    if (this->dump && this->dump_stream)
+      *this->dump_stream << token;
+
+    return token;
   }
 };
 
