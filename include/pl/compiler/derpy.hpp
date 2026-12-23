@@ -174,7 +174,7 @@ parse_definition(const std::string& definition) {
 
 inline fs::path default_output_path(const fs::path& input) {
     fs::path output = input;
-    output.replace_extension(".bytecode");
+    output.replace_extension(".plm");
     return output;
 }
 
