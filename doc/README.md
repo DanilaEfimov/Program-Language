@@ -145,13 +145,37 @@ The current executor implements the following instruction behavior:
 
 - `add`, `mul`, `div`, `eq`, and `le` update the first addressed word in place. The second operand is either an immediate literal or another addressed word, as selected by the opcode.
 - `write` stores an immediate word or performs the indirect copy described above.
-- `print` writes the low byte of the addressed word to the workspace output stream as a character.
+- `print` writes the addressed 32-bit word to the workspace output stream as binary data; it does not format the value as decimal text.
 - `read` reads one input line and writes its bytes, followed by a zero byte, at the literal destination address.
 - `jmp` jumps to an immediate address or to the address stored in the addressed word. `jnz` checks its second operand's word; when it is nonzero, the first operand's word supplies the destination instruction pointer.
 - `skip` and `back` move the instruction pointer by a byte offset. Their operand may be an immediate value or a value loaded from memory.
 - `switch` changes the active session; `end` terminates execution.
 
 The VM checks instruction-pointer and memory accesses and reports faults through its result code. The public `VM::run()` interface returns a `RunResult` containing an `ExCode` and an error message. The result codes distinguish success, undefined commands, segment faults, and other runtime errors.
+
+## Example: factorial
+
+The repository includes a small factorial program in [`factorial.pl`](factorial.pl). It reads an integer, performs the calculation using the VM instruction set, and writes the result through `print`.
+
+The example can be assembled and run from this directory:
+
+```sh
+derpy factorial.pl
+printf '8\n' | plvm factorial.plm > out
+xxd out
+```
+
+For input `8`, the result is `40320`. The current `print` instruction writes the 32-bit value as binary data rather than formatting it as decimal text. On a little-endian host, `xxd` therefore shows:
+
+```text
+00000000: 809d 0000
+```
+
+The four bytes represent `0x00009D80`, which is `40320`.
+
+![Factorial program demonstration](demo.png)
+
+*Running `factorial.pl` with input `8` and inspecting the binary output.*
 
 ## Implementation boundaries
 
