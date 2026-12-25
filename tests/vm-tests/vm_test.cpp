@@ -1,5 +1,5 @@
-#include "../../include/pl/vm/vm.hpp"
 #include "../../include/pl/compiler/assembler/abi.hpp"
+#include "../../include/pl/vm/vm.hpp"
 
 #include <cstdint>
 #include <cstring>
@@ -19,8 +19,8 @@ const char *current_test = "";
 
 void report(const char *file, int line, const std::string &message) {
   ++failures;
-  std::cerr << "FAIL [" << current_test << "] " << file << ":" << line
-            << "\n" << message << "\n";
+  std::cerr << "FAIL [" << current_test << "] " << file << ":" << line << "\n"
+            << message << "\n";
 }
 
 #define CHECK(condition)                                                       \
@@ -36,7 +36,7 @@ void report(const char *file, int line, const std::string &message) {
     if (!(actual_value == expected_value))                                     \
       report(__FILE__, __LINE__,                                               \
              std::string("expected: ") + std::to_string(expected_value) +      \
-                 "\nactual: " + std::to_string(actual_value));                \
+                 "\nactual: " + std::to_string(actual_value));                 \
   } while (false)
 
 #define RUN(test)                                                              \
@@ -55,9 +55,9 @@ struct Instruction {
 constexpr std::size_t data_size = 512;
 constexpr std::size_t variable_base = 256;
 
-std::vector<std::uint8_t> make_module_bytes(
-    const std::vector<Instruction> &instructions,
-    std::size_t total_size = data_size) {
+std::vector<std::uint8_t>
+make_module_bytes(const std::vector<Instruction> &instructions,
+                  std::size_t total_size = data_size) {
   std::vector<std::uint8_t> bytes(total_size, 0);
   std::size_t offset = 0;
 
@@ -92,8 +92,7 @@ struct ModuleStorage {
   ModuleStorage &operator=(ModuleStorage &&) = delete;
 };
 
-Instruction ins(OpCode op, value_t dst = 0, value_t a = 0,
-                value_t b = 0) {
+Instruction ins(OpCode op, value_t dst = 0, value_t a = 0, value_t b = 0) {
   return {op, dst, a, b};
 }
 
@@ -277,7 +276,6 @@ void test_switch_literal_changes_active_session() {
   CHECK(result.code == ExCode::Success);
   CHECK(out.str() == std::string("S"));
 }
-
 
 void test_write_variable_uses_indirect_address_and_value() {
   ModuleStorage module({

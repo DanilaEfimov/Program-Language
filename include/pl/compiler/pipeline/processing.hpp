@@ -1,13 +1,13 @@
 #pragma once
 
 #include "../assembler/assembler.hpp"
+#include "../helper.hpp"
 #include "../parser/inspector.hpp"
 #include "../parser/parser.hpp"
 #include "../parser/symbols.hpp"
 #include "../preprocessor/plpp.hpp"
 #include "../tokenizer/token.hpp"
 #include "../tokenizer/tokenizer.hpp"
-#include "../helper.hpp"
 #include "dumps.hpp"
 #include "jsonify.hpp"
 
@@ -159,8 +159,8 @@ public:
 
     const auto &diagnostics = parser.get_diagnostics();
 
-    for (const auto& diagnostic : parser.get_diagnostics()) {
-        std::cerr << plc::to_string(diagnostic) << '\n';
+    for (const auto &diagnostic : parser.get_diagnostics()) {
+      std::cerr << plc::to_string(diagnostic) << '\n';
     }
 
     std::ofstream out(this->po.output, std::ios::binary);

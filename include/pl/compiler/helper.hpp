@@ -1,11 +1,11 @@
 #pragma once
 
-#include "./tokenizer/token.hpp"
 #include "./diagnostics/diagnostic.hpp"
+#include "./tokenizer/token.hpp"
 
+#include <format>
 #include <istream>
 #include <optional>
-#include <format>
 #include <string>
 #include <string_view>
 
@@ -188,28 +188,26 @@ public:
 
 inline std::string_view to_string(Severity severity) noexcept {
   switch (severity) {
-  case Severity::Note:    return "note";
-  case Severity::Warning: return "warning";
-  case Severity::Error:   return "error";
+  case Severity::Note:
+    return "note";
+  case Severity::Warning:
+    return "warning";
+  case Severity::Error:
+    return "error";
   }
 
   return "unknown";
 }
 
-inline std::string to_string(const Diagnostic& diagnostic) {
-  const auto& position = diagnostic.span;
+inline std::string to_string(const Diagnostic &diagnostic) {
+  const auto &position = diagnostic.span;
 
   std::string result = std::format(
-      "file#{}:{}:{}: {}[{}]: {}",
-      position.file_id,
-      position.local.line,
-      position.local.column,
-      to_string(diagnostic.severity),
-      diagnostic.code,
-      diagnostic.message
-  );
+      "file#{}:{}:{}: {}[{}]: {}", position.file_id, position.local.line,
+      position.local.column, to_string(diagnostic.severity), diagnostic.code,
+      diagnostic.message);
 
-  for (const auto& note : diagnostic.notes) {
+  for (const auto &note : diagnostic.notes) {
     result += std::format("\n  note: {}", note);
   }
 

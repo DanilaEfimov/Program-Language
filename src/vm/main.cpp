@@ -16,8 +16,7 @@ int main(int argc, char *argv[]) {
                                                           "print version");
 
   po::options_description hidden("Hidden options");
-  hidden.add_options()("modules",
-                       po::value<std::vector<std::string>>(),
+  hidden.add_options()("modules", po::value<std::vector<std::string>>(),
                        "module files");
 
   po::options_description all;
@@ -49,7 +48,7 @@ int main(int argc, char *argv[]) {
     return 0;
   }
 
-  if(!vm.count("modules")) {
+  if (!vm.count("modules")) {
     std::cerr << "error: no module files specified\n\n" << visible << std::endl;
     return 1;
   }
@@ -57,14 +56,14 @@ int main(int argc, char *argv[]) {
   const auto paths = vm["modules"].as<std::vector<std::string>>();
 
   std::vector<pl::Module> modules;
-  try{
+  try {
     modules = pl::load_modules(paths);
-  }
-  catch(std::exception& e) {
-    std::cerr << "error occured while loading modules: " << e.what() << std::endl;
+  } catch (std::exception &e) {
+    std::cerr << "error occured while loading modules: " << e.what()
+              << std::endl;
     return 1;
   }
-  
+
   pl::VM machine(modules, std::cout, std::cin);
   auto result = machine.run();
 

@@ -14,9 +14,10 @@ plc::Token makeToken(TK category, std::string lexeme = "x",
                      std::size_t column = 1) {
   return plc::Token{
       .lexeme = std::move(lexeme),
-      .position = plc::GlobalPosition{
-          .local = plc::LocalPosition{.line = 1, .column = column},
-          .file_id = 0},
+      .position =
+          plc::GlobalPosition{
+              .local = plc::LocalPosition{.line = 1, .column = column},
+              .file_id = 0},
       .category = category,
   };
 }
@@ -25,9 +26,9 @@ plc::Diagnostic makeDiagnostic() {
   return plc::Diagnostic{
       .severity = plc::Severity::Error,
       .code = "",
-      .span = plc::GlobalPosition{
-          .local = plc::LocalPosition{.line = 1, .column = 1},
-          .file_id = 0},
+      .span = plc::GlobalPosition{.local = plc::LocalPosition{.line = 1,
+                                                              .column = 1},
+                                  .file_id = 0},
       .message = "",
   };
 }
@@ -68,37 +69,33 @@ TEST(BnfAssert, AcceptsASequenceOfFixedTerms) {
 }
 
 TEST(BnfAssert, AcceptsBalancedOptionalBlock) {
-  constexpr Term terms[] = {{SC::OptOpen}, {SC::Fix, TK::Identifier},
-                            {SC::OptClose}};
+  constexpr Term terms[] = {
+      {SC::OptOpen}, {SC::Fix, TK::Identifier}, {SC::OptClose}};
   EXPECT_TRUE(bnf_assert(Rule{terms}));
 }
 
 TEST(BnfAssert, AcceptsBalancedAlternativeBlock) {
-  constexpr Term terms[] = {{SC::AltOpen}, {SC::Fix, TK::Identifier},
-                            {SC::Sep}, {SC::Fix, TK::Literal},
+  constexpr Term terms[] = {{SC::AltOpen},
+                            {SC::Fix, TK::Identifier},
+                            {SC::Sep},
+                            {SC::Fix, TK::Literal},
                             {SC::AltClose}};
   EXPECT_TRUE(bnf_assert(Rule{terms}));
 }
 
 TEST(BnfAssert, AcceptsOptionalBlockNestedInsideAlternative) {
-  constexpr Term terms[] = {{SC::AltOpen},
-                            {SC::Fix, TK::Identifier},
-                            {SC::Sep},
-                            {SC::OptOpen},
-                            {SC::Fix, TK::Literal},
-                            {SC::OptClose},
-                            {SC::AltClose}};
+  constexpr Term terms[] = {
+      {SC::AltOpen}, {SC::Fix, TK::Identifier}, {SC::Sep},
+      {SC::OptOpen}, {SC::Fix, TK::Literal},    {SC::OptClose},
+      {SC::AltClose}};
   EXPECT_TRUE(bnf_assert(Rule{terms}));
 }
 
 TEST(BnfAssert, AcceptsAlternativeBlockNestedInsideOptional) {
-  constexpr Term terms[] = {{SC::OptOpen},
-                            {SC::AltOpen},
-                            {SC::Fix, TK::Identifier},
-                            {SC::Sep},
-                            {SC::Fix, TK::Literal},
-                            {SC::AltClose},
-                            {SC::OptClose}};
+  constexpr Term terms[] = {
+      {SC::OptOpen}, {SC::AltOpen},          {SC::Fix, TK::Identifier},
+      {SC::Sep},     {SC::Fix, TK::Literal}, {SC::AltClose},
+      {SC::OptClose}};
   EXPECT_TRUE(bnf_assert(Rule{terms}));
 }
 
@@ -128,15 +125,15 @@ TEST(BnfAssert, RejectsSeparatorOutsideAlternative) {
 }
 
 TEST(BnfAssert, RejectsSeparatorAtBeginningOfAlternative) {
-  constexpr Term terms[] = {{SC::AltOpen}, {SC::Sep},
-                            {SC::Fix, TK::Identifier}, {SC::AltClose}};
+  constexpr Term terms[] = {
+      {SC::AltOpen}, {SC::Sep}, {SC::Fix, TK::Identifier}, {SC::AltClose}};
   EXPECT_THROW(bnf_assert(Rule{terms}), const char *);
 }
 
 TEST(BnfAssert, RejectsConsecutiveSeparators) {
-  constexpr Term terms[] = {{SC::AltOpen}, {SC::Fix, TK::Identifier},
-                            {SC::Sep}, {SC::Sep},
-                            {SC::Fix, TK::Literal}, {SC::AltClose}};
+  constexpr Term terms[] = {
+      {SC::AltOpen}, {SC::Fix, TK::Identifier}, {SC::Sep},
+      {SC::Sep},     {SC::Fix, TK::Literal},    {SC::AltClose}};
   EXPECT_THROW(bnf_assert(Rule{terms}), const char *);
 }
 
@@ -156,8 +153,8 @@ TEST(BnfWalkerSkipFixedAdditional, EmptyRuleDoesNotMoveEitherPointer) {
 }
 
 TEST(BnfWalkerSkipFixedAdditional, StopsWhenNextRuleTermIsNotFixed) {
-  constexpr Term terms[] = {{SC::OptOpen}, {SC::Fix, TK::Identifier},
-                            {SC::OptClose}};
+  constexpr Term terms[] = {
+      {SC::OptOpen}, {SC::Fix, TK::Identifier}, {SC::OptClose}};
   const std::vector<plc::Token> sentence = {makeToken(TK::Identifier, "r1")};
   BnfWalker::SentencePointer p{};
   auto what = makeDiagnostic();
@@ -171,9 +168,9 @@ TEST(BnfWalkerSkipFixedAdditional, StartsFromTheSuppliedPointers) {
   constexpr Term terms[] = {{SC::Fix, TK::Keyword},
                             {SC::Fix, TK::Identifier},
                             {SC::Fix, TK::Literal}};
-  const std::vector<plc::Token> sentence = {
-      makeToken(TK::Keyword, "load", 1), makeToken(TK::Identifier, "r1", 6),
-      makeToken(TK::Literal, "42", 9)};
+  const std::vector<plc::Token> sentence = {makeToken(TK::Keyword, "load", 1),
+                                            makeToken(TK::Identifier, "r1", 6),
+                                            makeToken(TK::Literal, "42", 9)};
   BnfWalker::SentencePointer p{.nextSeenRuleTerm = 1,
                                .nextSeenSentenceToken = 1};
   auto what = makeDiagnostic();
@@ -185,8 +182,8 @@ TEST(BnfWalkerSkipFixedAdditional, StartsFromTheSuppliedPointers) {
 
 TEST(BnfWalkerSkipFixedAdditional, StopsAfterTheRuleEndsAndLeavesExtraTokens) {
   constexpr Term terms[] = {{SC::Fix, TK::Keyword}};
-  const std::vector<plc::Token> sentence = {
-      makeToken(TK::Keyword, "load", 1), makeToken(TK::Literal, "42", 6)};
+  const std::vector<plc::Token> sentence = {makeToken(TK::Keyword, "load", 1),
+                                            makeToken(TK::Literal, "42", 6)};
   BnfWalker::SentencePointer p{};
   auto what = makeDiagnostic();
 
@@ -196,8 +193,7 @@ TEST(BnfWalkerSkipFixedAdditional, StopsAfterTheRuleEndsAndLeavesExtraTokens) {
 }
 
 TEST(BnfWalkerSkipFixedAdditional, StopsAtEndOfSentenceWithoutAdvancingPastIt) {
-  constexpr Term terms[] = {{SC::Fix, TK::Keyword},
-                            {SC::Fix, TK::Identifier}};
+  constexpr Term terms[] = {{SC::Fix, TK::Keyword}, {SC::Fix, TK::Identifier}};
   const std::vector<plc::Token> sentence = {makeToken(TK::Keyword, "load", 1)};
   BnfWalker::SentencePointer p{};
   auto what = makeDiagnostic();
@@ -223,10 +219,9 @@ TEST(BnfWalkerGoImpl, EmptyRuleSucceedsWithoutConsumingInput) {
 }
 
 TEST(BnfWalkerGoImpl, ConsumesAnEntireFixedRule) {
-  constexpr Term terms[] = {{SC::Fix, TK::Keyword},
-                            {SC::Fix, TK::Identifier}};
-  const std::vector<plc::Token> sentence = {
-      makeToken(TK::Keyword, "load", 1), makeToken(TK::Identifier, "r1", 6)};
+  constexpr Term terms[] = {{SC::Fix, TK::Keyword}, {SC::Fix, TK::Identifier}};
+  const std::vector<plc::Token> sentence = {makeToken(TK::Keyword, "load", 1),
+                                            makeToken(TK::Identifier, "r1", 6)};
   BnfWalker::SentencePointer p{};
   auto what = makeDiagnostic();
 
@@ -239,9 +234,9 @@ TEST(BnfWalkerGoImpl, PreservesTheCursorAtTheFirstMismatchingToken) {
   constexpr Term terms[] = {{SC::Fix, TK::Keyword},
                             {SC::Fix, TK::Identifier},
                             {SC::Fix, TK::Literal}};
-  const std::vector<plc::Token> sentence = {
-      makeToken(TK::Keyword, "load", 1), makeToken(TK::Literal, "42", 6),
-      makeToken(TK::Literal, "7", 9)};
+  const std::vector<plc::Token> sentence = {makeToken(TK::Keyword, "load", 1),
+                                            makeToken(TK::Literal, "42", 6),
+                                            makeToken(TK::Literal, "7", 9)};
   BnfWalker::SentencePointer p{};
   auto what = makeDiagnostic();
 
@@ -256,9 +251,9 @@ TEST(BnfWalkerGoImpl, CanStartAtNonzeroRuleAndSentenceOffsets) {
   constexpr Term terms[] = {{SC::Fix, TK::Keyword},
                             {SC::Fix, TK::Identifier},
                             {SC::Fix, TK::Literal}};
-  const std::vector<plc::Token> sentence = {
-      makeToken(TK::Keyword, "load", 1), makeToken(TK::Identifier, "r1", 6),
-      makeToken(TK::Literal, "42", 9)};
+  const std::vector<plc::Token> sentence = {makeToken(TK::Keyword, "load", 1),
+                                            makeToken(TK::Identifier, "r1", 6),
+                                            makeToken(TK::Literal, "42", 9)};
   BnfWalker::SentencePointer p{.nextSeenRuleTerm = 1,
                                .nextSeenSentenceToken = 1};
   auto what = makeDiagnostic();
@@ -272,8 +267,8 @@ TEST(BnfWalkerGoImpl, LeavesTrailingInputForTheOuterGoFunction) {
   // go_impl() finishes when it has consumed the rule. go() additionally
   // checks that the sentence has no unconsumed tokens.
   constexpr Term terms[] = {{SC::Fix, TK::Keyword}};
-  const std::vector<plc::Token> sentence = {
-      makeToken(TK::Keyword, "load", 1), makeToken(TK::Literal, "42", 6)};
+  const std::vector<plc::Token> sentence = {makeToken(TK::Keyword, "load", 1),
+                                            makeToken(TK::Literal, "42", 6)};
   BnfWalker::SentencePointer p{};
   auto what = makeDiagnostic();
 
@@ -290,8 +285,8 @@ TEST(BnfWalkerGoImpl, LeavesTrailingInputForTheOuterGoFunction) {
 // -----------------------------------------------------------------------------
 
 TEST(BnfWalkerCheckBlock, SkipsAnAbsentOptionalBlock) {
-  constexpr Term terms[] = {{SC::OptOpen}, {SC::Fix, TK::Identifier},
-                            {SC::OptClose}};
+  constexpr Term terms[] = {
+      {SC::OptOpen}, {SC::Fix, TK::Identifier}, {SC::OptClose}};
   const std::vector<plc::Token> sentence{};
   BnfWalker::SentencePointer p{};
   auto what = makeDiagnostic();
@@ -302,8 +297,8 @@ TEST(BnfWalkerCheckBlock, SkipsAnAbsentOptionalBlock) {
 }
 
 TEST(BnfWalkerCheckBlock, ConsumesAPresentOptionalBlock) {
-  constexpr Term terms[] = {{SC::OptOpen}, {SC::Fix, TK::Identifier},
-                            {SC::OptClose}};
+  constexpr Term terms[] = {
+      {SC::OptOpen}, {SC::Fix, TK::Identifier}, {SC::OptClose}};
   const std::vector<plc::Token> sentence = {makeToken(TK::Identifier, "r1")};
   BnfWalker::SentencePointer p{};
   auto what = makeDiagnostic();
@@ -314,8 +309,8 @@ TEST(BnfWalkerCheckBlock, ConsumesAPresentOptionalBlock) {
 }
 
 TEST(BnfWalkerCheckBlock, SkipsOptionalBlockWhenItsContentsDoNotMatch) {
-  constexpr Term terms[] = {{SC::OptOpen}, {SC::Fix, TK::Identifier},
-                            {SC::OptClose}};
+  constexpr Term terms[] = {
+      {SC::OptOpen}, {SC::Fix, TK::Identifier}, {SC::OptClose}};
   const std::vector<plc::Token> sentence = {makeToken(TK::Literal, "42")};
   BnfWalker::SentencePointer p{};
   auto what = makeDiagnostic();
@@ -330,8 +325,8 @@ TEST(BnfWalkerCheckBlock, ConsumesAllTermsOfAPresentMultiTermOptionalBlock) {
                             {SC::Fix, TK::Identifier},
                             {SC::Fix, TK::Literal},
                             {SC::OptClose}};
-  const std::vector<plc::Token> sentence = {
-      makeToken(TK::Identifier, "r1", 1), makeToken(TK::Literal, "42", 6)};
+  const std::vector<plc::Token> sentence = {makeToken(TK::Identifier, "r1", 1),
+                                            makeToken(TK::Literal, "42", 6)};
   BnfWalker::SentencePointer p{};
   auto what = makeDiagnostic();
 
@@ -341,8 +336,10 @@ TEST(BnfWalkerCheckBlock, ConsumesAllTermsOfAPresentMultiTermOptionalBlock) {
 }
 
 TEST(BnfWalkerCheckBlock, SelectsTheFirstMatchingAlternative) {
-  constexpr Term terms[] = {{SC::AltOpen}, {SC::Fix, TK::Identifier},
-                            {SC::Sep}, {SC::Fix, TK::Literal},
+  constexpr Term terms[] = {{SC::AltOpen},
+                            {SC::Fix, TK::Identifier},
+                            {SC::Sep},
+                            {SC::Fix, TK::Literal},
                             {SC::AltClose}};
   const std::vector<plc::Token> sentence = {makeToken(TK::Identifier, "r1")};
   BnfWalker::SentencePointer p{};
@@ -354,8 +351,10 @@ TEST(BnfWalkerCheckBlock, SelectsTheFirstMatchingAlternative) {
 }
 
 TEST(BnfWalkerCheckBlock, SelectsALaterAlternative) {
-  constexpr Term terms[] = {{SC::AltOpen}, {SC::Fix, TK::Identifier},
-                            {SC::Sep}, {SC::Fix, TK::Literal},
+  constexpr Term terms[] = {{SC::AltOpen},
+                            {SC::Fix, TK::Identifier},
+                            {SC::Sep},
+                            {SC::Fix, TK::Literal},
                             {SC::AltClose}};
   const std::vector<plc::Token> sentence = {makeToken(TK::Literal, "42")};
   BnfWalker::SentencePointer p{};
@@ -367,8 +366,10 @@ TEST(BnfWalkerCheckBlock, SelectsALaterAlternative) {
 }
 
 TEST(BnfWalkerCheckBlock, ReportsWhenNoAlternativeMatches) {
-  constexpr Term terms[] = {{SC::AltOpen}, {SC::Fix, TK::Identifier},
-                            {SC::Sep}, {SC::Fix, TK::Literal},
+  constexpr Term terms[] = {{SC::AltOpen},
+                            {SC::Fix, TK::Identifier},
+                            {SC::Sep},
+                            {SC::Fix, TK::Literal},
                             {SC::AltClose}};
   const std::vector<plc::Token> sentence = {makeToken(TK::Keyword, "load", 4)};
   BnfWalker::SentencePointer p{};
@@ -380,13 +381,10 @@ TEST(BnfWalkerCheckBlock, ReportsWhenNoAlternativeMatches) {
 }
 
 TEST(BnfWalkerCheckBlock, SupportsNestedOptionalInsideAlternative) {
-  constexpr Term terms[] = {{SC::AltOpen},
-                            {SC::Fix, TK::Identifier},
-                            {SC::Sep},
-                            {SC::OptOpen},
-                            {SC::Fix, TK::Literal},
-                            {SC::OptClose},
-                            {SC::AltClose}};
+  constexpr Term terms[] = {
+      {SC::AltOpen}, {SC::Fix, TK::Identifier}, {SC::Sep},
+      {SC::OptOpen}, {SC::Fix, TK::Literal},    {SC::OptClose},
+      {SC::AltClose}};
   const std::vector<plc::Token> sentence = {makeToken(TK::Literal, "42")};
   BnfWalker::SentencePointer p{};
   auto what = makeDiagnostic();
@@ -398,13 +396,10 @@ TEST(BnfWalkerCheckBlock, SupportsNestedOptionalInsideAlternative) {
 }
 
 TEST(BnfWalkerCheckBlock, SupportsNestedAlternativeInsideOptional) {
-  constexpr Term terms[] = {{SC::OptOpen},
-                            {SC::AltOpen},
-                            {SC::Fix, TK::Identifier},
-                            {SC::Sep},
-                            {SC::Fix, TK::Literal},
-                            {SC::AltClose},
-                            {SC::OptClose}};
+  constexpr Term terms[] = {
+      {SC::OptOpen}, {SC::AltOpen},          {SC::Fix, TK::Identifier},
+      {SC::Sep},     {SC::Fix, TK::Literal}, {SC::AltClose},
+      {SC::OptClose}};
   const std::vector<plc::Token> sentence = {makeToken(TK::Literal, "42")};
   BnfWalker::SentencePointer p{};
   auto what = makeDiagnostic();
@@ -437,8 +432,8 @@ TEST(BnfWalkerGoAdditional, RejectsNonemptySentenceForEmptyRule) {
 
 TEST(BnfWalkerGoAdditional, RejectsTrailingTokensAfterFixedRule) {
   constexpr Term terms[] = {{SC::Fix, TK::Keyword}};
-  const std::vector<plc::Token> sentence = {
-      makeToken(TK::Keyword, "load", 1), makeToken(TK::Literal, "42", 6)};
+  const std::vector<plc::Token> sentence = {makeToken(TK::Keyword, "load", 1),
+                                            makeToken(TK::Literal, "42", 6)};
   auto what = makeDiagnostic();
 
   EXPECT_FALSE(BnfWalker::go(sentence, Rule{terms}, what));
@@ -449,8 +444,7 @@ TEST(BnfWalkerGoAdditional, RejectsPrematureEndWithoutThrowing) {
   // In the current implementation go_impl() reaches checkBlock() while the
   // next rule term is still Fix; checkBlock() then calls blockClosing(Fix)
   // and throws. This test is expected to expose that behavior.
-  constexpr Term terms[] = {{SC::Fix, TK::Keyword},
-                            {SC::Fix, TK::Identifier}};
+  constexpr Term terms[] = {{SC::Fix, TK::Keyword}, {SC::Fix, TK::Identifier}};
   const std::vector<plc::Token> sentence = {makeToken(TK::Keyword, "load", 1)};
   auto what = makeDiagnostic();
   bool matched = false;

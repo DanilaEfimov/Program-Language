@@ -6,11 +6,7 @@
 
 namespace pl {
 
-enum class ValueCategory {
-  Literal,
-  Variable,
-  None
-};
+enum class ValueCategory { Literal, Variable, None };
 
 inline constexpr std::size_t max_arg_count = 2;
 
@@ -37,7 +33,7 @@ inline constexpr OpSignature op_signature(OpCode op) {
 
   switch (op) {
 
-  // Arithmetic
+    // Arithmetic
 
   case OpCode::AddLiteral:
     return {2, {VC::Variable, VC::Literal}};
@@ -57,7 +53,7 @@ inline constexpr OpSignature op_signature(OpCode op) {
   case OpCode::DivVar:
     return {2, {VC::Variable, VC::Variable}};
 
-  // Comparisons
+    // Comparisons
 
   case OpCode::EqualLiteral:
     return {2, {VC::Variable, VC::Literal}};
@@ -71,7 +67,7 @@ inline constexpr OpSignature op_signature(OpCode op) {
   case OpCode::LessVar:
     return {2, {VC::Variable, VC::Variable}};
 
-  // Shifts
+    // Shifts
 
   case OpCode::RightLiteral:
     return {1, {VC::Literal}};
@@ -85,7 +81,7 @@ inline constexpr OpSignature op_signature(OpCode op) {
   case OpCode::LeftVar:
     return {1, {VC::Variable}};
 
-  // Memory
+    // Memory
 
   case OpCode::WriteLiteral:
     return {2, {VC::Variable, VC::Literal}};
@@ -99,7 +95,7 @@ inline constexpr OpSignature op_signature(OpCode op) {
   case OpCode::Read:
     return {1, {VC::Literal}};
 
-  // Control flow
+    // Control flow
 
   case OpCode::JumpLiteral:
     return {1, {VC::Literal}};
